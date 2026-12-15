@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ShopMart - Admin Panel</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:Arial,sans-serif;background:#f4f5f8;color:#202124;min-height:100vh;padding-bottom:30px}
+button,input,select{font:inherit}button{cursor:pointer}
+.hidden{display:none!important}
+#splash{position:fixed;inset:0;z-index:200;background:#fff;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;color:#f47716;font-weight:bold}
+.spin{width:42px;height:42px;border-radius:50%;border:4px solid #f4771630;border-top-color:#f47716;animation:s .8s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+.denied{text-align:center;padding:80px 20px}
+.denied h2{color:#d63031;margin-bottom:10px}
+.wrap{max-width:900px;margin:0 auto}
+.top{position:sticky;top:0;z-index:30;background:linear-gradient(135deg,#222,#444);color:#fff;padding:12px;display:flex;justify-content:space-between;align-items:center;border-radius:0 0 18px 18px}
+.top b{font-size:18px}
+.top small{display:block;font-size:11px;opacity:.8}
+.top a,.top button{color:#fff;background:#ef4b0a;border:0;border-radius:8px;padding:8px 12px;font-size:12px;font-weight:bold;text-decoration:none}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:12px;scrollbar-width:none}
+.tabs button{flex:0 0 auto;border:0;background:#e6e6ea;border-radius:20px;padding:9px 16px;font-weight:bold;color:#555;font-size:13px}
+.tabs button.on{background:#f47716;color:#fff}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 12px}
+.stat{background:#fff;border-radius:14px;padding:16px;text-align:center}
+.stat b{display:block;font-size:24px;color:#f47716}
+.stat span{font-size:12px;color:#777}
+.box{padding:0 12px}
+.search{width:100%;padding:11px 12px;border:1px solid #ddd;border-radius:10px;margin-bottom:10px;outline:none;background:#fff}
+.item{background:#fff;border-radius:12px;padding:10px;margin-bottom:8px;display:flex;gap:10px;align-items:center}
+.thumb{width:60px;height:60px;border-radius:10px;background:#fff3e6;display:flex;align-items:center;justify-content:center;font-size:28px;overflow:hidden;flex-shrink:0}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.info{flex:1;min-width:0;font-size:13px}
+.info .t{font-weight:bold;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.info .s{color:#888;font-size:11px;margin-top:3px;overflow-wrap:anywhere}
+.pr{color:#f47716;font-weight:bold}
+.acts{display:flex;flex-direction:column;gap:5px}
+.acts button,.dbtn{border:0;border-radius:7px;padding:7px 10px;font-size:11px;font-weight:bold;color:#fff}
+.edit{background:#2575fc}.del{background:#d63031}
+.ord{background:#fff;border-radius:12px;padding:12px;margin-bottom:8px;font-size:13px;line-height:1.5}
+.ord .h{display:flex;justify-content:space-between;color:#888;font-size:12px;margin-bottom:6px}
+.ord select{padding:7px;border-radius:8px;border:1px solid #ddd}
+.ord .row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px}
+.empty{text-align:center;color:#999;padding:30px}
+.toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 18px;border-radius:20px;font-size:13px;z-index:150}
+.err{background:#fff0f0;color:#d63031;padding:10px;border-radius:8px;margin:10px 12px;font-size:13px}
+</style>
+</head>
+<body>
+<div id="splash"><div class="spin"></div>Checking admin access...</div>
+
+<div id="denied" class="denied hidden">
+  <h2>⛔ Access Denied</h2>
+  <p>Only the admin can open this page.</p><br>
+  <a href="dashboard.html">Go to Dashboard</a>
+</div>
+
+<div class="wrap hidden" id="app">
+  <div class="top">
+    <div><b>🛠️ Admin Panel</b><small id="adm"></small></div>
+    <div style="display:flex;gap:6px"><a href="dashboard.html">Shop</a><button id="out" type="button">Logout</button></div>
+  </div>
+  <div class="tabs" id="tabs">
+    <button data-t="over" class="on">Overview</button>
+    <button data-t="prod">Products</button>
+    <button data-t="ord">Orders</button>
+    <button data-t="usr">Users</button>
+  </div>
+  <div id="err"></div>
+
+  <div id="t-over"><div class="stats" id="stats"></div></div>
+  <div id="t-prod" class="box hidden"><input class="search" id="pq" placeholder="Search products..."><div id="pList"></div></div>
+  <div id="t-ord" class="box hidden">
+    <select class="search" id="of">
+      <option value="all">All orders</option><option value="pending">Pending</option><option value="processing">Processing</option>
+      <option value="shipped">Shipped</option><option value="delivered">Delivered</option><option value="cancelled">Cancelled</option>
+    </select>
+    <div id="oList"></div>
+  </div>
+  <div id="t-usr" class="box hidden"><input class="search" id="uq" placeholder="Search users..."><div id="uList"></div></div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
+import { getFirestore, collection, getDocs, getDoc, doc, updateDoc, deleteDoc, query, orderBy }
+from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDXpSM5_worgxL-6pO3W1BsrEQLgHIvfpI",
+  authDomain: "shopmart-c7671.firebaseapp.com",
+  projectId: "shopmart-c7671",
+  storageBucket: "shopmart-c7671.firebasestorage.app",
+  messagingSenderId: "669118527940",
+  appId: "1:669118527940:web:e81ca3fa6ae148db750c91"
+};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const taka=n=>"৳"+Number(n||0).toLocaleString("en-US");
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+
+let products=[],orders=[],users=[];
+
+function toast(t){const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2000)}
+function fail(m){$("err").innerHTML=m?`<div class="err">${esc(m)}</div>`:""}
+
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x===b));
+  ["over","prod","ord","usr"].forEach(t=>$("t-"+t).classList.toggle("hidden",t!==b.dataset.t));
+});
+
+async function loadAll(){
+  fail("");
+  try{
+    const ps=await getDocs(query(collection(db,"products"),orderBy("createdAt","desc")));
+    products=[];ps.forEach(d=>products.push({id:d.id,...d.data()}));
+    const os=await getDocs(collection(db,"orders"));
+    orders=[];os.forEach(d=>orders.push({id:d.id,...d.data()}));
+    orders.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+    const us=await getDocs(collection(db,"users"));
+    users=[];us.forEach(d=>users.push({id:d.id,...d.data()}));
+  }catch(e){console.error(e);fail("Could not load data. Check Firestore rules.")}
+  renderAll();
+}
+function renderAll(){renderStats();renderProducts();renderOrders();renderUsers()}
+
+function renderStats(){
+  const rev=orders.filter(o=>o.status==="delivered").reduce((a,o)=>a+(o.total||0),0);
+  const pend=orders.filter(o=>o.status==="pending").length;
+  $("stats").innerHTML=[
+    [products.length,"Products"],[orders.length,"Orders"],[users.length,"Users"],
+    [pend,"Pending Orders"],[taka(rev),"Delivered Revenue"],[taka(orders.reduce((a,o)=>a+(o.total||0),0)),"Total Order Value"]
+  ].map(s=>`<div class="stat"><b>${s[0]}</b><span>${s[1]}</span></div>`).join("");
+}
+
+function renderProducts(){
+  const q=$("pq").value.trim().toLowerCase();
+  const list=products.filter(p=>!q||(p.title+" "+p.category+" "+(p.sellerName||"")).toLowerCase().includes(q));
+  $("pList").innerHTML=list.length?list.map(p=>`<div class="item">
+    <div class="thumb">${p.img?`<img src="${p.img}">`:"🛍️"}</div>
+    <div class="info"><div class="t">${esc(p.title)}</div>
+      <div class="pr">${taka(p.price)} ${p.oldPrice?`<s style="color:#aaa;font-weight:normal">${taka(p.oldPrice)}</s>`:""}</div>
+      <div class="s">${esc(p.category)} • ${esc(p.sellerName||"")}</div></div>
+    <div class="acts"><button class="edit" data-e="${esc(p.id)}" type="button">Edit</button><button class="del" data-d="${esc(p.id)}" type="button">Delete</button></div>
+  </div>`).join(""):`<div class="empty">No products.</div>`;
+  $("pList").querySelectorAll("[data-d]").forEach(b=>b.onclick=async()=>{
+    if(!confirm("Delete this product?"))return;
+    try{await deleteDoc(doc(db,"products",b.dataset.d));products=products.filter(p=>p.id!==b.dataset.d);renderAll();toast("Deleted ✓")}
+    catch(e){toast("Failed")}
+  });
+  $("pList").querySelectorAll("[data-e]").forEach(b=>b.onclick=async()=>{
+    const p=products.find(x=>x.id===b.dataset.e);
+    const title=prompt("Product name:",p.title);if(title===null)return;
+    const price=prompt("Price (৳):",p.price);if(price===null)return;
+    const old=prompt("Old price (৳, 0 = none):",p.oldPrice||0);if(old===null)return;
+    const data={title:title.trim()||p.title,price:Number(price)||p.price,oldPrice:Number(old)||0};
+    try{await updateDoc(doc(db,"products",p.id),data);Object.assign(p,data);renderAll();toast("Updated ✓")}
+    catch(e){toast("Failed")}
+  });
+}
+$("pq").oninput=renderProducts;
+
+const STAT=["pending","processing","shipped","delivered","cancelled"];
+function renderOrders(){
+  const f=$("of").value;
+  const list=orders.filter(o=>f==="all"||o.status===f);
+  $("oList").innerHTML=list.length?list.map(o=>`<div class="ord">
+    <div class="h"><span>#${esc(o.id.slice(0,8))}</span><span>${o.createdAt?new Date(o.createdAt).toLocaleString():""}</span></div>
+    <div><b>${esc(o.buyerName||"Customer")}</b> • ${esc(o.buyerEmail||"")}</div>
+    <div>📞 ${esc(o.phone||"")}</div>
+    <div>📍 ${esc(o.address||"")}</div>
+    ${(o.items||[]).map(i=>`<div>• ${esc(i.title)} × ${i.qty} — ${taka(i.price*i.qty)}</div>`).join("")}
+    <div class="row"><b>Total: ${taka(o.total)}</b>
+    <select data-s="${esc(o.id)}">${STAT.map(s=>`<option ${s===o.status?"selected":""}>${s}</option>`).join("")}</select></div>
+    <div style="margin-top:8px"><button class="dbtn del" data-od="${esc(o.id)}" type="button">Delete order</button></div>
+  </div>`).join(""):`<div class="empty">No orders.</div>`;
+  $("oList").querySelectorAll("[data-s]").forEach(s=>s.onchange=async()=>{
+    try{await updateDoc(doc(db,"orders",s.dataset.s),{status:s.value});orders.find(o=>o.id===s.dataset.s).status=s.value;renderStats();toast("Status updated ✓")}
+    catch(e){toast("Failed")}
+  });
+  $("oList").querySelectorAll("[data-od]").forEach(b=>b.onclick=async()=>{
+    if(!confirm("Delete this order?"))return;
+    try{await deleteDoc(doc(db,"orders",b.dataset.od));orders=orders.filter(o=>o.id!==b.dataset.od);renderAll();toast("Deleted ✓")}
+    catch(e){toast("Failed")}
+  });
+}
+$("of").onchange=renderOrders;
+
+function renderUsers(){
+  const q=$("uq").value.trim().toLowerCase();
+  const list=users.filter(u=>!q||JSON.stringify(u).toLowerCase().includes(q));
+  $("uList").innerHTML=list.length?list.map(u=>`<div class="item">
+    <div class="thumb">👤</div>
+    <div class="info"><div class="t">${esc(u.fullName||"No name")}</div>
+    <div class="s">${esc(u.email||"")}</div><div class="s">📞 ${esc(u.phone||"-")}</div><div class="s">ID: ${esc(u.id)}</div></div>
+  </div>`).join(""):`<div class="empty">No users.</div>`;
+}
+$("uq").oninput=renderUsers;
+
+$("out").onclick=async()=>{try{await signOut(auth)}catch(e){}};
+
+/* Admin check is done by Firebase Rules (by UID). No ID or email is stored in this file.
+   Only the admin is allowed to read adminCheck/ping; everyone else gets permission-denied. */
+async function isAdmin(){
+  try{await getDoc(doc(db,"adminCheck","ping"));return true}
+  catch(e){return false}
+}
+onAuthStateChanged(auth,async u=>{
+  if(!u){location.replace("index.html");return}
+  if(!(await isAdmin())){
+    $("splash").classList.add("hidden");$("denied").classList.remove("hidden");
+    setTimeout(()=>location.replace("dashboard.html"),2500);return;
+  }
+  $("adm").textContent=u.email||"Admin";
+  await loadAll();
+  $("splash").classList.add("hidden");$("app").classList.remove("hidden");
+});
+</script>
+</body>
+</html>
