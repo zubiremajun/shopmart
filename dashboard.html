@@ -722,6 +722,16 @@ onAuthStateChanged(auth,async u=>{
     renderBanner();renderCats();loadCart();
     await loadProducts();
   }
+    try{
+    await getDoc(doc(db,"adminCheck","ping"));
+    if(!$("admLink")){
+    const a=document.createElement("button");
+     a.id="admLink";a.type="button";a.className="primary";
+     a.textContent="🛠️ ADMIN PANEL";a.style.marginBottom="10px";
+     a.onclick=()=>location.href="admin.html";
+     $("logoutBtn").before(a);
+    }
+  }catch(e){}
   $("splash").classList.add("hidden");
   $("app").style.display="block";$("nav").style.display="block";
   show("home");
