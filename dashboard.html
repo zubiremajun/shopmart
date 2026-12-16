@@ -694,7 +694,8 @@ function openApply(){
     if(!f1||!f2||!f3){m.innerHTML=`<div class="msg error">NID front, NID back and shop photo are required.</div>`;return}
     const b=$("aBtn");b.disabled=true;b.textContent="Please wait...";
     try{
-      const docs=[];for(const f of files)docs.push(await compress(f,800,0.6));
+      const docs={nidFront:await compress(f1,700,0.55),nidBack:await compress(f2,700,0.55),shop:await compress(f3,700,0.55)};
+      if(f4)docs.license=await compress(f4,700,0.55);
       await setDoc(doc(db,"sellerApplications",user.uid),{
         uid:user.uid,name:profile.fullName||user.displayName||"",email:user.email||"",
         shopName:shop,address:addr,phone,idNumber:num,docs,status:"pending",createdAt:Date.now()
