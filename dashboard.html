@@ -681,7 +681,10 @@ function openApply(){
   <div class="field"><label>Mobile Number</label><input id="aPhone" type="tel" value="${esc(profile.phone||"")}"></div>
   <div class="field"><label>NID Number</label><input id="aNid" type="text" inputmode="numeric"></div>
   <div class="field"><label>Trade License Number (optional)</label><input id="aLic" type="text"></div>
-  <div class="field"><label>Documents (trade license, NID, shop photo) - up to 3 photos</label><input id="aDocs" type="file" accept="image/*" multiple></div>
+  <div class="field"><label>NID Front Photo *</label><input id="aF1" type="file" accept="image/*"></div>
+  <div class="field"><label>NID Back Photo *</label><input id="aF2" type="file" accept="image/*"></div>
+  <div class="field"><label>Shop Photo *</label><input id="aF3" type="file" accept="image/*"></div>
+  <div class="field"><label>Trade License Photo (optional)</label><input id="aF4" type="file" accept="image/*"></div>
   <div id="aMsg"></div>
   <button class="primary" id="aBtn" type="button">SUBMIT APPLICATION</button>`);
   $("aBtn").onclick=async()=>{
