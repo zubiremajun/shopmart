@@ -659,7 +659,57 @@ async function showOrders(filter){
 }
 document.querySelectorAll("[data-ord]").forEach(el=>el.onclick=()=>showOrders(el.dataset.ord));
 $("mOrders").onclick=()=>showOrders("all");
-$("mSell").onclick=()=>show("sell");
+/* ---------------- seller application ---------------- */
+let sellerStatus="none";
+async function refreshSeller(){
+  try{
+    const s=await getDoc(doc(db,"sellerApplications",user.uid));
+    sellerStatus=s.exists()?(s.data().status||"pending"):"none";
+  }catch(e){sellerStatus="none"}
+  const lbl={none:"📝 Apply to Sell",pending:"⏳ Application Pending",rejected:"❌ Rejected (Apply Again)",approved:"🏪 Sell a Product"}[sellerStatus];
+  $("mSell").innerHTML=lbl+" <span>›</span>";
+}
+function openSheet(html){
+  $("sheet").innerHTML=`<button class="close" id="xClose" type="button">✕</button>`+html;
+  $("modal").classList.remove("hidden");$("xClose").onclick=closeModal;
+}
+function openApply(){
+  openSheet(`<h2>Apply to Sell</h2>
+  <p class="d">Only verified shop owners can upload products. Submit your details and documents. Admin will review and contact you.</p>
+  <div class="field"><label>Shop Name</label><input id="aShop" type="text"></div>
+  <div class="field"><label>Shop Address</label><input id="aAddr" type="text"></div>
+  <div class="field"><label>Mobile Number</label><input id="aPhone" type="tel" value="${esc(profile.phone||"")}"></div>
+  <div class="field"><label>Trade License / NID Number</label><input id="aNum" type="text"></div>
+  <div class="field"><label>Documents (trade license, NID, shop photo) - up to 3 photos</label><input id="aDocs" type="file" accept="image/*" multiple></div>
+  <div id="aMsg"></div>
+  <button class="primary" id="aBtn" type="button">SUBMIT APPLICATION</button>`);
+  $("aBtn").onclick=async()=>{
+    const shop=$("aShop").value.trim(),addr=$("aAddr").value.trim(),phone=$("aPhone").value.trim(),num=$("aNum").value.trim();
+    const files=[...$("aDocs").files].slice(0,3),m=$("aMsg");
+    if(shop.length<2||addr.length<5||phone.length<8||num.length<4){m.innerHTML=`<div class="msg error">Please fill in all fields.</div>`;return}
+    if(!files.length){m.innerHTML=`<div class="msg error">Please upload at least one document photo.</div>`;return}
+    const b=$("aBtn");b.disabled=true;b.textContent="Please wait...";
+    try{
+      const docs=[];for(const f of files)docs.push(await compress(f,800,0.6));
+      await setDoc(doc(db,"sellerApplications",user.uid),{
+        uid:user.uid,name:profile.fullName||user.displayName||"",email:user.email||"",
+        shopName:shop,address:addr,phone,idNumber:num,docs,status:"pending",createdAt:Date.now()
+      });
+      await refreshSeller();
+      openSheet(`<h2>Application Sent ✓</h2><p class="d">Admin will review your documents and contact you soon.</p>`);
+    }catch(err){
+      console.error(err);
+      m.innerHTML=`<div class="msg error">Could not submit. Check your photos or Firestore rules.</div>`;
+      b.disabled=false;b.textContent="SUBMIT APPLICATION";
+    }
+  };
+}
+$("mSell").onclick=async()=>{
+  await refreshSeller();
+  if(sellerStatus==="approved"){show("sell");return}
+  if(sellerStatus==="pending"){openSheet(`<h2>Application Pending</h2><p class="d">Your seller application is under review. Admin will contact you soon.</p>`);return}
+  openApply();
+};
 $("mMine").onclick=()=>{
   const mine=products.filter(p=>p.sellerId===user.uid);
   runSearch("My Products",mine);
