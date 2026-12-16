@@ -632,17 +632,7 @@ function fillAccount(){
   const name=profile.fullName||user.displayName||"ShopMart Member";
   $("pName").textContent=name;$("pEmail").textContent=user.email||"";
   $("avatar").textContent=name.trim().charAt(0).toUpperCase()||"S";
-  $("userName").textContent=name;$("userEmail").textContent=user.email||"Not available";
-  $("userPhone").textContent=profile.phone||"Not available";$("userUID").textContent=user.uid;
 }
-document.querySelectorAll(".copy").forEach(btn=>{
-  btn.onclick=async()=>{
-    const text=$(btn.dataset.copy).textContent.trim();
-    let ok=false;try{await navigator.clipboard.writeText(text);ok=true}catch(e){}
-    btn.textContent=ok?"COPIED ✓":"FAILED";btn.classList.toggle("done",ok);
-    setTimeout(()=>{btn.textContent="COPY";btn.classList.remove("done")},1500);
-  };
-});
 $("logoutBtn").onclick=async()=>{
   const b=$("logoutBtn");b.disabled=true;b.textContent="Please wait...";
   try{await signOut(auth)}catch(e){b.disabled=false;b.textContent="LOG OUT"}
