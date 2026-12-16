@@ -662,17 +662,64 @@ $("mOrders").onclick=()=>showOrders("all");
 /* ---------------- seller application ---------------- */
 let sellerStatus="none";
 let sellerWarn="",sellerBlock="",sellerReq="";
+let sellerWarnAt=0,sellerReply="",sellerReplyAt=0;
 async function refreshSeller(){
   try{
     const s=await getDoc(doc(db,"sellerApplications",user.uid));
     const d=s.exists()?s.data():{};
     sellerStatus=s.exists()?(d.status||"pending"):"none";
     sellerWarn=(d.warning&&d.warning.text)||"";
+    sellerWarnAt=(d.warning&&d.warning.at)||0;
+    sellerReply=(d.warnReply&&d.warnReply.text)||"";
+    sellerReplyAt=(d.warnReply&&d.warnReply.at)||0;
     sellerBlock=d.blockReason||"";
     sellerReq=(d.request&&d.request.text)||"";
-  }catch(e){sellerStatus="none";sellerWarn="";sellerBlock="";sellerReq=""}
+  }catch(e){sellerStatus="none";sellerWarn="";sellerWarnAt=0;sellerReply="";sellerReplyAt=0;sellerBlock="";sellerReq=""}
   const lbl={none:"📝 Apply to Sell",pending:"⏳ Application Pending",rejected:"❌ Rejected (Apply Again)",approved:"🏪 Sell a Product",blocked:"🚫 Blocked (Send Request)"}[sellerStatus];
   $("mSell").innerHTML=lbl+" <span>›</span>";
+  renderWarnBox();
+}
+function renderWarnBox(){
+  let box=$("warnBox");
+  if(!box){box=document.createElement("div");box.id="warnBox";document.querySelector("#v-account .prof").after(box)}
+  const nb=document.querySelector('nav button[data-go="account"]');
+  let dot=$("warnDot");
+  const needs=!!sellerWarn||sellerStatus==="blocked";
+  if(needs&&!dot){dot=document.createElement("span");dot.id="warnDot";dot.className="badge";dot.textContent="!";nb.appendChild(dot)}
+  if(!needs&&dot)dot.remove();
+  let h="";
+  if(sellerWarn){
+    h+=`<div style="background:linear-gradient(135deg,#e53935,#b71c1c);color:#fff;border-radius:18px;padding:18px;margin-top:10px;box-shadow:0 6px 18px #b71c1c55">
+      <div style="font-size:24px;font-weight:900;letter-spacing:1px">⚠️ WARNING FROM ADMIN</div>
+      <div style="font-size:16px;line-height:1.5;margin:10px 0;background:#ffffff22;border-radius:10px;padding:10px;overflow-wrap:anywhere">${esc(sellerWarn)}</div>
+      <div style="font-size:11px;opacity:.85">${sellerWarnAt?new Date(sellerWarnAt).toLocaleString():""}</div>
+      ${sellerReply?`<div style="margin-top:10px;background:#fff;color:#333;border-radius:10px;padding:10px;font-size:13px"><b>Your reply</b> (${new Date(sellerReplyAt).toLocaleString()})<br>${esc(sellerReply)}<br><span style="color:#b71c1c;font-size:11px">Admin will review your reply.</span></div>`
+      :`<textarea id="wrText" rows="3" placeholder="Write your reply to admin..." style="width:100%;margin-top:10px;padding:10px;border:0;border-radius:10px;outline:none"></textarea>
+        <div id="wrMsg"></div>
+        <button id="wrBtn" type="button" style="width:100%;height:44px;margin-top:8px;border:0;border-radius:10px;background:#fff;color:#b71c1c;font-weight:bold">SEND REPLY</button>`}
+    </div>`;
+  }
+  if(sellerStatus==="blocked"){
+    h+=`<div style="background:linear-gradient(135deg,#333,#000);color:#fff;border-radius:18px;padding:18px;margin-top:10px">
+      <div style="font-size:22px;font-weight:900">🚫 SELLING BLOCKED</div>
+      <div style="font-size:15px;margin-top:8px;overflow-wrap:anywhere">${esc(sellerBlock||"Contact admin.")}</div>
+      <div style="font-size:12px;opacity:.8;margin-top:8px">Tap "Blocked (Send Request)" below to ask admin.</div></div>`;
+  }
+  box.innerHTML=h;
+  const wb=$("wrBtn");if(wb)wb.onclick=sendWarnReply;
+}
+async function sendWarnReply(){
+  const t=$("wrText").value.trim(),m=$("wrMsg");
+  if(t.length<3){m.innerHTML=`<div class="msg error">Please write your reply.</div>`;return}
+  const b=$("wrBtn");b.disabled=true;b.textContent="Please wait...";
+  try{
+    await setDoc(doc(db,"sellerApplications",user.uid),{warnReply:{text:t,at:Date.now()}},{merge:true});
+    await refreshSeller();toast("Reply sent ✓");
+  }catch(err){
+    console.error(err);
+    m.innerHTML=`<div class="msg error">Could not send. Try again.</div>`;
+    b.disabled=false;b.textContent="SEND REPLY";
+  }
 }
 function openBlocked(){
   openSheet(`<h2>Selling Blocked</h2>
