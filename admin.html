@@ -48,7 +48,7 @@ button,input,select{font:inherit}button{cursor:pointer}
 .lb{position:fixed;inset:0;z-index:300;background:#000d;display:flex;align-items:center;justify-content:center;padding:10px}
 .lb img{max-width:100%;max-height:100%;border-radius:8px}
 .docs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
-.docs img{width:70px;height:70px;object-fit:cover;border-radius:8px;border:1px solid #ddd;cursor:pointer}
+.docs figure{margin:0;text-align:center;font-size:10px;color:#666}.docs img{width:80px;height:80px;object-fit:cover;border-radius:8px;border:1px solid #ddd;cursor:pointer}
 .ok{background:#168348}.badge{display:inline-block;font-size:11px;font-weight:bold;padding:2px 8px;border-radius:10px;color:#fff}
 .b-pending{background:#f59e0b}.b-approved{background:#168348}.b-rejected{background:#d63031}
 </style>
@@ -217,6 +217,11 @@ $("uq").oninput=renderUsers;
 
 
 /* seller applications */
+const DOC_LABELS={nidFront:"NID Front",nidBack:"NID Back",shop:"Shop Photo",license:"Trade License"};
+function docList(a){
+  if(a.documents)return Object.keys(DOC_LABELS).filter(k=>a.documents[k]).map(k=>[DOC_LABELS[k],a.documents[k]]);
+  return (a.docs||[]).map((d,i)=>["Document "+(i+1),d]);
+}
 function renderSellers(){
   const f=$("sf").value;
   const pend=apps.filter(a=>a.status==="pending").length;
@@ -228,8 +233,9 @@ function renderSellers(){
     <div>👤 ${esc(a.name||"")} • ${esc(a.email||"")}</div>
     <div>📞 ${esc(a.phone||"")}</div>
     <div>📍 ${esc(a.address||"")}</div>
-    <div>🪪 ${esc(a.idNumber||"")}</div>
-    <div class="docs">${(a.docs||[]).map((d,i)=>`<img src="${d}" data-a="${esc(a.id)}" data-i="${i}">`).join("")}</div>
+    <div>🪪 NID: <b>${esc(a.nidNumber||a.idNumber||"-")}</b></div>
+    ${a.licenseNumber?`<div>📄 Trade License: <b>${esc(a.licenseNumber)}</b></div>`:""}
+    <div class="docs">${docList(a).map(x=>`<figure><img src="${x[1]}" data-a="${esc(a.id)}"><figcaption>${esc(x[0])}</figcaption></figure>`).join("")}</div>
     <div style="display:flex;gap:6px;flex-wrap:wrap">
       ${a.status!=="approved"?`<button class="dbtn ok" data-ap="${esc(a.id)}" type="button">Approve</button>`:""}
       ${a.status!=="rejected"?`<button class="dbtn del" data-rj="${esc(a.id)}" type="button">${a.status==="approved"?"Revoke":"Reject"}</button>`:""}
