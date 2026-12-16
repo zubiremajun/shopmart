@@ -697,8 +697,8 @@ function openApply(){
       const docs={nidFront:await compress(f1,700,0.55),nidBack:await compress(f2,700,0.55),shop:await compress(f3,700,0.55)};
       if(f4)docs.license=await compress(f4,700,0.55);
       await setDoc(doc(db,"sellerApplications",user.uid),{
-        uid:user.uid,name:profile.fullName||user.displayName||"",email:user.email||"",
-        shopName:shop,address:addr,phone,idNumber:num,docs,status:"pending",createdAt:Date.now()
+      uid:user.uid,name:profile.fullName||user.displayName||"",email:user.email||"",
+      shopName:shop,address:addr,phone,nidNumber:nid,licenseNumber:lic,documents:docs,status:"pending",createdAt:Date.now()
       });
       await refreshSeller();
       openSheet(`<h2>Application Sent ✓</h2><p class="d">Admin will review your documents and contact you soon.</p>`);
