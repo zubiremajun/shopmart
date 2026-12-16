@@ -676,14 +676,14 @@ function openSheet(html){
 function openApply(){
   openSheet(`<h2>Apply to Sell</h2>
   <p class="d">Only verified shop owners can upload products. Submit your details and documents. Admin will review and contact you.</p>
-  <div class="field"><label>Shop Name</label><input id="aShop" type="text"></div>
-  <div class="field"><label>Shop Address</label><input id="aAddr" type="text"></div>
-  <div class="field"><label>Mobile Number</label><input id="aPhone" type="tel" value="${esc(profile.phone||"")}"></div>
-  <div class="field"><label>NID Number</label><input id="aNid" type="text" inputmode="numeric"></div>
+  <div class="field"><label>Shop Name <b style="color:#d63031">*</b></label><input id="aShop" type="text"></div>
+  <div class="field"><label>Shop Address <b style="color:#d63031">*</b></label><input id="aAddr" type="text"></div>
+  <div class="field"><label>Mobile Number <b style="color:#d63031">*</b></label><input id="aPhone" type="tel" value="${esc(profile.phone||"")}"></div>
+  <div class="field"><label>NID Number <b style="color:#d63031">*</b></label><input id="aNid" type="text" inputmode="numeric"></div>
   <div class="field"><label>Trade License Number (optional)</label><input id="aLic" type="text"></div>
-  <div class="field"><label>NID Front Photo *</label><input id="aF1" type="file" accept="image/*"></div>
-  <div class="field"><label>NID Back Photo *</label><input id="aF2" type="file" accept="image/*"></div>
-  <div class="field"><label>Shop Photo *</label><input id="aF3" type="file" accept="image/*"></div>
+  <div class="field"><label>NID Front Photo <b style="color:#d63031">*</b></label><input id="aF1" type="file" accept="image/*"></div>
+  <div class="field"><label>NID Back Photo <b style="color:#d63031">*</b></label><input id="aF2" type="file" accept="image/*"></div>
+  <div class="field"><label>Shop Photo <b style="color:#d63031">*</b></label><input id="aF3" type="file" accept="image/*"></div>
   <div class="field"><label>Trade License Photo (optional)</label><input id="aF4" type="file" accept="image/*"></div>
   <div id="aMsg"></div>
   <button class="primary" id="aBtn" type="button">SUBMIT APPLICATION</button>`);
