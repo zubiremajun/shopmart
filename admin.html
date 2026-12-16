@@ -73,6 +73,7 @@ button,input,select{font:inherit}button{cursor:pointer}
     <button data-t="ord">Orders</button>
     <button data-t="usr">Users</button>
     <button data-t="sel">Sellers <span id="selBadge"></span></button>
+    <button data-t="rev">Apply Review <span id="revBadge"></span></button>
   </div>
   <div id="err"></div>
 
@@ -91,6 +92,10 @@ button,input,select{font:inherit}button{cursor:pointer}
       <option value="rejected">Rejected</option><option value="all">All</option>
     </select>
     <div id="sList"></div>
+  </div>
+  <div id="t-rev" class="box hidden">
+    <p style="font-size:12px;color:#888;margin-bottom:10px">Rejected applications. You can approve again or delete permanently.</p>
+    <div id="rList"></div>
   </div>
   <div id="t-usr" class="box hidden"><input class="search" id="uq" placeholder="Search users..."><div id="uList"></div></div>
 </div>
@@ -121,7 +126,7 @@ function fail(m){$("err").innerHTML=m?`<div class="err">${esc(m)}</div>`:""}
 
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x===b));
-  ["over","prod","ord","usr","sel"].forEach(t=>$("t-"+t).classList.toggle("hidden",t!==b.dataset.t));
+  ["over","prod","ord","usr","sel","rev"].forEach(t=>$("t-"+t).classList.toggle("hidden",t!==b.dataset.t));
 });
 
 async function loadAll(){
@@ -140,7 +145,7 @@ async function loadAll(){
   }catch(e){console.error(e);fail("Could not load data. Check Firestore rules.")}
   renderAll();
 }
-function renderAll(){renderStats();renderProducts();renderOrders();renderUsers();renderSellers()}
+function renderAll(){renderStats();renderProducts();renderOrders();renderUsers();renderSellers();renderReview()}
 
 function renderStats(){
   const rev=orders.filter(o=>o.status==="delivered").reduce((a,o)=>a+(o.total||0),0);
@@ -254,6 +259,42 @@ function renderSellers(){
   $("sList").querySelectorAll("[data-rj]").forEach(b=>b.onclick=()=>{if(confirm("Reject / revoke this seller?"))setSt(b.dataset.rj,"rejected")});
 }
 $("sf").onchange=renderSellers;
+
+/* apply review: rejected applications only */
+function renderReview(){
+  const list=apps.filter(a=>a.status==="rejected");
+  $("revBadge").textContent=list.length?"("+list.length+")":"";
+  $("rList").innerHTML=list.length?list.map(a=>`<div class="ord">
+    <div class="h"><span><span class="badge b-rejected">rejected</span></span><span>${a.createdAt?new Date(a.createdAt).toLocaleString():""}</span></div>
+    <div><b>🏪 ${esc(a.shopName)}</b></div>
+    <div>👤 ${esc(a.name||"")} • ${esc(a.email||"")}</div>
+    <div>📞 ${esc(a.phone||"")}</div>
+    <div>📍 ${esc(a.address||"")}</div>
+    <div>🪪 NID: <b>${esc(a.nidNumber||a.idNumber||"-")}</b></div>
+    ${a.licenseNumber?`<div>📄 Trade License: <b>${esc(a.licenseNumber)}</b></div>`:""}
+    <div class="docs">${docList(a).map(x=>`<figure><img src="${x[1]}" data-r="1"><figcaption>${esc(x[0])}</figcaption></figure>`).join("")}</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap">
+      <button class="dbtn ok" data-rap="${esc(a.id)}" type="button">Approve</button>
+      <button class="dbtn del" data-rdel="${esc(a.id)}" type="button">Delete</button>
+    </div>
+  </div>`).join(""):`<div class="empty">No rejected applications.</div>`;
+  $("rList").querySelectorAll("img[data-r]").forEach(im=>im.onclick=()=>{
+    const l=document.createElement("div");l.className="lb";l.innerHTML=`<img src="${im.src}">`;
+    l.onclick=()=>l.remove();document.body.appendChild(l);
+  });
+  $("rList").querySelectorAll("[data-rap]").forEach(b=>b.onclick=async()=>{
+    try{await updateDoc(doc(db,"sellerApplications",b.dataset.rap),{status:"approved",reviewedAt:Date.now()});
+      apps.find(a=>a.id===b.dataset.rap).status="approved";renderAll();toast("Approved ✓")}
+    catch(e){toast("Failed")}
+  });
+  $("rList").querySelectorAll("[data-rdel]").forEach(b=>b.onclick=async()=>{
+    if(!confirm("Delete this application permanently? This cannot be undone."))return;
+    try{await deleteDoc(doc(db,"sellerApplications",b.dataset.rdel));
+      apps=apps.filter(a=>a.id!==b.dataset.rdel);renderAll();toast("Deleted ✓")}
+    catch(e){toast("Failed")}
+  });
+}
+
 
 $("out").onclick=async()=>{try{await signOut(auth)}catch(e){}};
 
