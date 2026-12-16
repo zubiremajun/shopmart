@@ -49,7 +49,7 @@ button,input,select{font:inherit}button{cursor:pointer}
 .lb img{max-width:100%;max-height:100%;border-radius:8px}
 .docs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
 .docs figure{margin:0;text-align:center;font-size:10px;color:#666}.docs img{width:80px;height:80px;object-fit:cover;border-radius:8px;border:1px solid #ddd;cursor:pointer}
-.ok{background:#168348}.badge{display:inline-block;font-size:11px;font-weight:bold;padding:2px 8px;border-radius:10px;color:#fff}
+.ok{background:#168348}.wn{background:#f59e0b}.b-blocked{background:#111}.note{background:#fff0f0;color:#d63031;border-radius:8px;padding:8px;margin:6px 0;font-size:12px}.note.req{background:#eef4ff;color:#2556c4}.badge{display:inline-block;font-size:11px;font-weight:bold;padding:2px 8px;border-radius:10px;color:#fff}
 .b-pending{background:#f59e0b}.b-approved{background:#168348}.b-rejected{background:#d63031}
 </style>
 </head>
@@ -74,6 +74,7 @@ button,input,select{font:inherit}button{cursor:pointer}
     <button data-t="usr">Users</button>
     <button data-t="sel">Sellers <span id="selBadge"></span></button>
     <button data-t="rev">Apply Review <span id="revBadge"></span></button>
+    <button data-t="act">Active Sellers <span id="actBadge"></span></button>
   </div>
   <div id="err"></div>
 
@@ -96,6 +97,12 @@ button,input,select{font:inherit}button{cursor:pointer}
   <div id="t-rev" class="box hidden">
     <p style="font-size:12px;color:#888;margin-bottom:10px">Rejected applications. You can approve again or delete permanently.</p>
     <div id="rList"></div>
+  </div>
+  <div id="t-act" class="box hidden">
+    <select class="search" id="af">
+      <option value="active">Active (approved)</option><option value="blocked">Blocked</option><option value="all">All</option>
+    </select>
+    <div id="aList"></div>
   </div>
   <div id="t-usr" class="box hidden"><input class="search" id="uq" placeholder="Search users..."><div id="uList"></div></div>
 </div>
@@ -126,7 +133,7 @@ function fail(m){$("err").innerHTML=m?`<div class="err">${esc(m)}</div>`:""}
 
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x===b));
-  ["over","prod","ord","usr","sel","rev"].forEach(t=>$("t-"+t).classList.toggle("hidden",t!==b.dataset.t));
+  ["over","prod","ord","usr","sel","rev","act"].forEach(t=>$("t-"+t).classList.toggle("hidden",t!==b.dataset.t));
 });
 
 async function loadAll(){
@@ -145,14 +152,14 @@ async function loadAll(){
   }catch(e){console.error(e);fail("Could not load data. Check Firestore rules.")}
   renderAll();
 }
-function renderAll(){renderStats();renderProducts();renderOrders();renderUsers();renderSellers();renderReview()}
+function renderAll(){renderStats();renderProducts();renderOrders();renderUsers();renderSellers();renderReview();renderActive()}
 
 function renderStats(){
   const rev=orders.filter(o=>o.status==="delivered").reduce((a,o)=>a+(o.total||0),0);
   const pend=orders.filter(o=>o.status==="pending").length;
   $("stats").innerHTML=[
     [products.length,"Products"],[orders.length,"Orders"],[users.length,"Users"],
-    [pend,"Pending Orders"],[apps.filter(a=>a.status==="pending").length,"Seller Applications"],[taka(rev),"Delivered Revenue"],[taka(orders.reduce((a,o)=>a+(o.total||0),0)),"Total Order Value"]
+    [pend,"Pending Orders"],[apps.filter(a=>a.status==="pending").length,"Seller Applications"],[apps.filter(a=>a.status==="approved").length,"Active Sellers"],[taka(rev),"Delivered Revenue"],[taka(orders.reduce((a,o)=>a+(o.total||0),0)),"Total Order Value"]
   ].map(s=>`<div class="stat"><b>${s[0]}</b><span>${s[1]}</span></div>`).join("");
 }
 
@@ -259,6 +266,66 @@ function renderSellers(){
   $("sList").querySelectorAll("[data-rj]").forEach(b=>b.onclick=()=>{if(confirm("Reject / revoke this seller?"))setSt(b.dataset.rj,"rejected")});
 }
 $("sf").onchange=renderSellers;
+
+/* active sellers: warning / block / delete */
+function renderActive(){
+  const f=$("af").value;
+  const base=apps.filter(a=>a.status==="approved"||a.status==="blocked");
+  const reqN=base.filter(a=>a.status==="blocked"&&a.request&&a.request.text).length;
+  $("actBadge").textContent=reqN?"("+reqN+" req)":"";
+  const list=base.filter(a=>f==="all"||(f==="active"?a.status==="approved":a.status==="blocked"));
+  $("aList").innerHTML=list.length?list.map(a=>{
+    const n=products.filter(p=>p.sellerId===a.id).length;
+    return `<div class="ord">
+    <div class="h"><span><span class="badge b-${a.status==="blocked"?"blocked":"approved"}">${a.status==="blocked"?"blocked":"active"}</span></span><span>📦 ${n} products</span></div>
+    <div><b>🏪 ${esc(a.shopName)}</b></div>
+    <div>👤 ${esc(a.name||"")} • ${esc(a.email||"")}</div>
+    <div>📞 ${esc(a.phone||"")}</div>
+    ${a.warning&&a.warning.text?`<div class="note">⚠️ Warning: ${esc(a.warning.text)}</div>`:""}
+    ${a.status==="blocked"&&a.blockReason?`<div class="note">🚫 Block reason: ${esc(a.blockReason)}</div>`:""}
+    ${a.status==="blocked"&&a.request&&a.request.text?`<div class="note req">📩 Seller request: ${esc(a.request.text)}</div>`:""}
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+      <button class="dbtn wn" data-w="${esc(a.id)}" type="button">Warning</button>
+      ${a.warning&&a.warning.text?`<button class="dbtn edit" data-cw="${esc(a.id)}" type="button">Clear Warning</button>`:""}
+      ${a.status==="approved"?`<button class="dbtn del" data-b="${esc(a.id)}" type="button">Block</button>`:`<button class="dbtn ok" data-ub="${esc(a.id)}" type="button">Approve / Unblock</button>`}
+      <button class="dbtn" style="background:#000" data-xs="${esc(a.id)}" type="button">Delete</button>
+    </div></div>`}).join(""):`<div class="empty">No sellers here.</div>`;
+  const upd=async(id,data,msg)=>{
+    try{await updateDoc(doc(db,"sellerApplications",id),data);
+      Object.assign(apps.find(a=>a.id===id),data);renderAll();toast(msg)}
+    catch(e){console.error(e);toast("Failed")}
+  };
+  $("aList").querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{
+    const t=prompt("Write the reason for the warning (seller will see it in My Products):");
+    if(!t||!t.trim())return;
+    upd(b.dataset.w,{warning:{text:t.trim(),at:Date.now()}},"Warning sent ✓");
+  });
+  $("aList").querySelectorAll("[data-cw]").forEach(b=>b.onclick=()=>upd(b.dataset.cw,{warning:null},"Warning cleared ✓"));
+  $("aList").querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>{
+    const t=prompt("Write the reason for blocking this seller:");
+    if(!t||!t.trim())return;
+    upd(b.dataset.b,{status:"blocked",blockReason:t.trim(),blockedAt:Date.now(),request:null},"Seller blocked ✓");
+  });
+  $("aList").querySelectorAll("[data-ub]").forEach(b=>b.onclick=()=>{
+    if(confirm("Approve this seller again?"))upd(b.dataset.ub,{status:"approved",blockReason:"",request:null,reviewedAt:Date.now()},"Approved ✓");
+  });
+  $("aList").querySelectorAll("[data-xs]").forEach(b=>b.onclick=async()=>{
+    const a=apps.find(x=>x.id===b.dataset.xs);
+    const mine=products.filter(p=>p.sellerId===a.id);
+    if(!confirm("Step 1 of 3\n\nDelete seller \""+a.shopName+"\" and all "+mine.length+" of their products?"))return;
+    if(!confirm("Step 2 of 3\n\nAre you sure? All products uploaded by this seller will be deleted from the database."))return;
+    if(!confirm("Step 3 of 3 - FINAL\n\nThis cannot be undone. Press OK to delete permanently."))return;
+    try{
+      for(const p of mine)await deleteDoc(doc(db,"products",p.id));
+      await deleteDoc(doc(db,"sellerApplications",a.id));
+      products=products.filter(p=>p.sellerId!==a.id);
+      apps=apps.filter(x=>x.id!==a.id);
+      renderAll();toast("Seller and products deleted ✓");
+    }catch(e){console.error(e);toast("Failed (some items may remain)");loadAll()}
+  });
+}
+$("af").onchange=renderActive;
+
 
 /* apply review: rejected applications only */
 function renderReview(){
