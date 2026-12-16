@@ -661,13 +661,41 @@ document.querySelectorAll("[data-ord]").forEach(el=>el.onclick=()=>showOrders(el
 $("mOrders").onclick=()=>showOrders("all");
 /* ---------------- seller application ---------------- */
 let sellerStatus="none";
+let sellerWarn="",sellerBlock="",sellerReq="";
 async function refreshSeller(){
   try{
     const s=await getDoc(doc(db,"sellerApplications",user.uid));
-    sellerStatus=s.exists()?(s.data().status||"pending"):"none";
-  }catch(e){sellerStatus="none"}
-  const lbl={none:"📝 Apply to Sell",pending:"⏳ Application Pending",rejected:"❌ Rejected (Apply Again)",approved:"🏪 Sell a Product"}[sellerStatus];
+    const d=s.exists()?s.data():{};
+    sellerStatus=s.exists()?(d.status||"pending"):"none";
+    sellerWarn=(d.warning&&d.warning.text)||"";
+    sellerBlock=d.blockReason||"";
+    sellerReq=(d.request&&d.request.text)||"";
+  }catch(e){sellerStatus="none";sellerWarn="";sellerBlock="";sellerReq=""}
+  const lbl={none:"📝 Apply to Sell",pending:"⏳ Application Pending",rejected:"❌ Rejected (Apply Again)",approved:"🏪 Sell a Product",blocked:"🚫 Blocked (Send Request)"}[sellerStatus];
   $("mSell").innerHTML=lbl+" <span>›</span>";
+}
+function openBlocked(){
+  openSheet(`<h2>Selling Blocked</h2>
+  <p class="d">Your seller account has been blocked by admin.${sellerBlock?" Reason: "+esc(sellerBlock):""}</p>
+  ${sellerReq?`<p class="d"><b>Your request is under review.</b> Admin will contact you.</p>`:`
+  <div class="field"><label>Why should admin allow you to sell again? <b style="color:#d63031">*</b></label><textarea id="rqText" rows="3"></textarea></div>
+  <div id="rqMsg"></div>
+  <button class="primary" id="rqBtn" type="button">SEND REQUEST</button>`}`);
+  if(sellerReq)return;
+  $("rqBtn").onclick=async()=>{
+    const t=$("rqText").value.trim();
+    if(t.length<5){$("rqMsg").innerHTML=`<div class="msg error">Please write your request.</div>`;return}
+    const b=$("rqBtn");b.disabled=true;b.textContent="Please wait...";
+    try{
+      await setDoc(doc(db,"sellerApplications",user.uid),{request:{text:t,at:Date.now()}},{merge:true});
+      await refreshSeller();
+      openSheet(`<h2>Request Sent ✓</h2><p class="d">Admin will review your request and contact you.</p>`);
+    }catch(err){
+      console.error(err);
+      $("rqMsg").innerHTML=`<div class="msg error">Could not send. Try again.</div>`;
+      b.disabled=false;b.textContent="SEND REQUEST";
+    }
+  };
 }
 function openSheet(html){
   $("sheet").innerHTML=`<button class="close" id="xClose" type="button">✕</button>`+html;
