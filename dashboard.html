@@ -688,10 +688,10 @@ function openApply(){
   <div id="aMsg"></div>
   <button class="primary" id="aBtn" type="button">SUBMIT APPLICATION</button>`);
   $("aBtn").onclick=async()=>{
-    const shop=$("aShop").value.trim(),addr=$("aAddr").value.trim(),phone=$("aPhone").value.trim(),num=$("aNum").value.trim();
-    const files=[...$("aDocs").files].slice(0,3),m=$("aMsg");
-    if(shop.length<2||addr.length<5||phone.length<8||num.length<4){m.innerHTML=`<div class="msg error">Please fill in all fields.</div>`;return}
-    if(!files.length){m.innerHTML=`<div class="msg error">Please upload at least one document photo.</div>`;return}
+    const shop=$("aShop").value.trim(),addr=$("aAddr").value.trim(),phone=$("aPhone").value.trim(),nid=$("aNid").value.trim(),lic=$("aLic").value.trim();
+    const f1=$("aF1").files[0],f2=$("aF2").files[0],f3=$("aF3").files[0],f4=$("aF4").files[0],m=$("aMsg");
+    if(shop.length<2||addr.length<5||phone.length<8||nid.length<8){m.innerHTML=`<div class="msg error">Please fill in all required fields.</div>`;return}
+    if(!f1||!f2||!f3){m.innerHTML=`<div class="msg error">NID front, NID back and shop photo are required.</div>`;return}
     const b=$("aBtn");b.disabled=true;b.textContent="Please wait...";
     try{
       const docs=[];for(const f of files)docs.push(await compress(f,800,0.6));
