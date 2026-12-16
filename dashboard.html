@@ -838,7 +838,7 @@ onAuthStateChanged(auth,async u=>{
   }catch(e){}
   if(!started){
     started=true;
-    renderBanner();renderCats();loadCart();
+    renderBanner();renderCats();loadCart();refreshSeller(); 
     await loadProducts();
   }
     try{
