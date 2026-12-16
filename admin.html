@@ -45,6 +45,12 @@ button,input,select{font:inherit}button{cursor:pointer}
 .empty{text-align:center;color:#999;padding:30px}
 .toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 18px;border-radius:20px;font-size:13px;z-index:150}
 .err{background:#fff0f0;color:#d63031;padding:10px;border-radius:8px;margin:10px 12px;font-size:13px}
+.lb{position:fixed;inset:0;z-index:300;background:#000d;display:flex;align-items:center;justify-content:center;padding:10px}
+.lb img{max-width:100%;max-height:100%;border-radius:8px}
+.docs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.docs img{width:70px;height:70px;object-fit:cover;border-radius:8px;border:1px solid #ddd;cursor:pointer}
+.ok{background:#168348}.badge{display:inline-block;font-size:11px;font-weight:bold;padding:2px 8px;border-radius:10px;color:#fff}
+.b-pending{background:#f59e0b}.b-approved{background:#168348}.b-rejected{background:#d63031}
 </style>
 </head>
 <body>
@@ -59,13 +65,14 @@ button,input,select{font:inherit}button{cursor:pointer}
 <div class="wrap hidden" id="app">
   <div class="top">
     <div><b>🛠️ Admin Panel</b><small id="adm"></small></div>
-    <div style="display:flex;gap:6px"><a href="dashboard.html">Shop</a><button id="out" type="button">Logout</button></div>
+    <div style="display:flex;gap:6px"><a href="dashboard.html?shop=1">Shop</a><button id="out" type="button">Logout</button></div>
   </div>
   <div class="tabs" id="tabs">
     <button data-t="over" class="on">Overview</button>
     <button data-t="prod">Products</button>
     <button data-t="ord">Orders</button>
     <button data-t="usr">Users</button>
+    <button data-t="sel">Sellers <span id="selBadge"></span></button>
   </div>
   <div id="err"></div>
 
@@ -77,6 +84,13 @@ button,input,select{font:inherit}button{cursor:pointer}
       <option value="shipped">Shipped</option><option value="delivered">Delivered</option><option value="cancelled">Cancelled</option>
     </select>
     <div id="oList"></div>
+  </div>
+  <div id="t-sel" class="box hidden">
+    <select class="search" id="sf">
+      <option value="pending">Pending</option><option value="approved">Approved</option>
+      <option value="rejected">Rejected</option><option value="all">All</option>
+    </select>
+    <div id="sList"></div>
   </div>
   <div id="t-usr" class="box hidden"><input class="search" id="uq" placeholder="Search users..."><div id="uList"></div></div>
 </div>
@@ -100,14 +114,14 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const taka=n=>"৳"+Number(n||0).toLocaleString("en-US");
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 
-let products=[],orders=[],users=[];
+let products=[],orders=[],users=[],apps=[];
 
 function toast(t){const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2000)}
 function fail(m){$("err").innerHTML=m?`<div class="err">${esc(m)}</div>`:""}
 
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x===b));
-  ["over","prod","ord","usr"].forEach(t=>$("t-"+t).classList.toggle("hidden",t!==b.dataset.t));
+  ["over","prod","ord","usr","sel"].forEach(t=>$("t-"+t).classList.toggle("hidden",t!==b.dataset.t));
 });
 
 async function loadAll(){
@@ -120,17 +134,20 @@ async function loadAll(){
     orders.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
     const us=await getDocs(collection(db,"users"));
     users=[];us.forEach(d=>users.push({id:d.id,...d.data()}));
+    const as=await getDocs(collection(db,"sellerApplications"));
+    apps=[];as.forEach(d=>apps.push({id:d.id,...d.data()}));
+    apps.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
   }catch(e){console.error(e);fail("Could not load data. Check Firestore rules.")}
   renderAll();
 }
-function renderAll(){renderStats();renderProducts();renderOrders();renderUsers()}
+function renderAll(){renderStats();renderProducts();renderOrders();renderUsers();renderSellers()}
 
 function renderStats(){
   const rev=orders.filter(o=>o.status==="delivered").reduce((a,o)=>a+(o.total||0),0);
   const pend=orders.filter(o=>o.status==="pending").length;
   $("stats").innerHTML=[
     [products.length,"Products"],[orders.length,"Orders"],[users.length,"Users"],
-    [pend,"Pending Orders"],[taka(rev),"Delivered Revenue"],[taka(orders.reduce((a,o)=>a+(o.total||0),0)),"Total Order Value"]
+    [pend,"Pending Orders"],[apps.filter(a=>a.status==="pending").length,"Seller Applications"],[taka(rev),"Delivered Revenue"],[taka(orders.reduce((a,o)=>a+(o.total||0),0)),"Total Order Value"]
   ].map(s=>`<div class="stat"><b>${s[0]}</b><span>${s[1]}</span></div>`).join("");
 }
 
@@ -197,6 +214,40 @@ function renderUsers(){
   </div>`).join(""):`<div class="empty">No users.</div>`;
 }
 $("uq").oninput=renderUsers;
+
+
+/* seller applications */
+function renderSellers(){
+  const f=$("sf").value;
+  const pend=apps.filter(a=>a.status==="pending").length;
+  $("selBadge").textContent=pend?"("+pend+")":"";
+  const list=apps.filter(a=>f==="all"||a.status===f);
+  $("sList").innerHTML=list.length?list.map(a=>`<div class="ord">
+    <div class="h"><span><span class="badge b-${esc(a.status)}">${esc(a.status)}</span></span><span>${a.createdAt?new Date(a.createdAt).toLocaleString():""}</span></div>
+    <div><b>🏪 ${esc(a.shopName)}</b></div>
+    <div>👤 ${esc(a.name||"")} • ${esc(a.email||"")}</div>
+    <div>📞 ${esc(a.phone||"")}</div>
+    <div>📍 ${esc(a.address||"")}</div>
+    <div>🪪 ${esc(a.idNumber||"")}</div>
+    <div class="docs">${(a.docs||[]).map((d,i)=>`<img src="${d}" data-a="${esc(a.id)}" data-i="${i}">`).join("")}</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap">
+      ${a.status!=="approved"?`<button class="dbtn ok" data-ap="${esc(a.id)}" type="button">Approve</button>`:""}
+      ${a.status!=="rejected"?`<button class="dbtn del" data-rj="${esc(a.id)}" type="button">${a.status==="approved"?"Revoke":"Reject"}</button>`:""}
+    </div>
+  </div>`).join(""):`<div class="empty">No applications.</div>`;
+  $("sList").querySelectorAll("img[data-a]").forEach(im=>im.onclick=()=>{
+    const l=document.createElement("div");l.className="lb";l.innerHTML=`<img src="${im.src}">`;
+    l.onclick=()=>l.remove();document.body.appendChild(l);
+  });
+  const setSt=async(id,st)=>{
+    try{await updateDoc(doc(db,"sellerApplications",id),{status:st,reviewedAt:Date.now()});
+      apps.find(a=>a.id===id).status=st;renderAll();toast(st==="approved"?"Approved ✓":"Updated ✓")}
+    catch(e){toast("Failed")}
+  };
+  $("sList").querySelectorAll("[data-ap]").forEach(b=>b.onclick=()=>setSt(b.dataset.ap,"approved"));
+  $("sList").querySelectorAll("[data-rj]").forEach(b=>b.onclick=()=>{if(confirm("Reject / revoke this seller?"))setSt(b.dataset.rj,"rejected")});
+}
+$("sf").onchange=renderSellers;
 
 $("out").onclick=async()=>{try{await signOut(auth)}catch(e){}};
 
