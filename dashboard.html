@@ -740,6 +740,7 @@ function openApply(){
 $("mSell").onclick=async()=>{
   await refreshSeller();
   if(sellerStatus==="approved"){show("sell");return}
+  if(sellerStatus==="blocked"){openBlocked();return}
   if(sellerStatus==="pending"){openSheet(`<h2>Application Pending</h2><p class="d">Your seller application is under review. Admin will contact you soon.</p>`);return}
   openApply();
 };
