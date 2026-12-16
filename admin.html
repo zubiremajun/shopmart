@@ -272,7 +272,8 @@ function renderActive(){
   const f=$("af").value;
   const base=apps.filter(a=>a.status==="approved"||a.status==="blocked");
   const reqN=base.filter(a=>a.status==="blocked"&&a.request&&a.request.text).length;
-  $("actBadge").textContent=reqN?"("+reqN+" req)":"";
+  const repN=base.filter(a=>a.warning&&a.warning.text&&a.warnReply&&a.warnReply.text).length;
+  $("actBadge").textContent=(reqN+repN)?"("+(reqN+repN)+" new)":"";
   const list=base.filter(a=>f==="all"||(f==="active"?a.status==="approved":a.status==="blocked"));
   $("aList").innerHTML=list.length?list.map(a=>{
     const n=products.filter(p=>p.sellerId===a.id).length;
@@ -280,13 +281,15 @@ function renderActive(){
     <div class="h"><span><span class="badge b-${a.status==="blocked"?"blocked":"approved"}">${a.status==="blocked"?"blocked":"active"}</span></span><span>📦 ${n} products</span></div>
     <div><b>🏪 ${esc(a.shopName)}</b></div>
     <div>👤 ${esc(a.name||"")} • ${esc(a.email||"")}</div>
-    <div>📞 ${esc(a.phone||"")}</div>
-    ${a.warning&&a.warning.text?`<div class="note">⚠️ Warning: ${esc(a.warning.text)}</div>`:""}
+    <div>📞 <a href="tel:${esc(a.phone||"")}" style="color:#2556c4;font-weight:bold">${esc(a.phone||"")}</a> (tap to call)</div>
+    ${a.warning&&a.warning.text?`<div class="note">⚠️ Warning given ${a.warning.at?new Date(a.warning.at).toLocaleString():""}:<br>${esc(a.warning.text)}</div>`:""}
+    ${a.warning&&a.warning.text?(a.warnReply&&a.warnReply.text?`<div class="note req">💬 Seller reply ${a.warnReply.at?new Date(a.warnReply.at).toLocaleString():""}:<br>${esc(a.warnReply.text)}</div>`:`<div class="note req">⏳ Waiting for seller reply...</div>`):""}
+    ${(a.warnDates||[]).length?`<div class="note" style="background:#fff7e6;color:#8a5a00">📌 Warned before: ${a.warnDates.length} time(s)<br>${a.warnDates.map(t=>new Date(t).toLocaleString()).join("<br>")}</div>`:""}
     ${a.status==="blocked"&&a.blockReason?`<div class="note">🚫 Block reason: ${esc(a.blockReason)}</div>`:""}
     ${a.status==="blocked"&&a.request&&a.request.text?`<div class="note req">📩 Seller request: ${esc(a.request.text)}</div>`:""}
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
       <button class="dbtn wn" data-w="${esc(a.id)}" type="button">Warning</button>
-      ${a.warning&&a.warning.text?`<button class="dbtn edit" data-cw="${esc(a.id)}" type="button">Clear Warning</button>`:""}
+      ${a.warning&&a.warning.text?`<button class="dbtn edit" data-cw="${esc(a.id)}" type="button">Withdraw Warning</button>`:""}
       ${a.status==="approved"?`<button class="dbtn del" data-b="${esc(a.id)}" type="button">Block</button>`:`<button class="dbtn ok" data-ub="${esc(a.id)}" type="button">Approve / Unblock</button>`}
       <button class="dbtn" style="background:#000" data-xs="${esc(a.id)}" type="button">Delete</button>
     </div></div>`}).join(""):`<div class="empty">No sellers here.</div>`;
@@ -298,9 +301,13 @@ function renderActive(){
   $("aList").querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{
     const t=prompt("Write the reason for the warning (seller will see it in My Products):");
     if(!t||!t.trim())return;
-    upd(b.dataset.w,{warning:{text:t.trim(),at:Date.now()}},"Warning sent ✓");
+    upd(b.dataset.w,{warning:{text:t.trim(),at:Date.now()},warnReply:null},"Warning sent ✓");
   });
-  $("aList").querySelectorAll("[data-cw]").forEach(b=>b.onclick=()=>upd(b.dataset.cw,{warning:null},"Warning cleared ✓"));
+  $("aList").querySelectorAll("[data-cw]").forEach(b=>b.onclick=()=>{
+    const a=apps.find(x=>x.id===b.dataset.cw);
+    if(!confirm("Withdraw this warning?\n\nThe warning text and the seller's reply will be deleted. Only a permanent record (date and time) that this seller was warned once will remain."))return;
+    upd(a.id,{warning:null,warnReply:null,warnDates:[...(a.warnDates||[]),(a.warning&&a.warning.at)||Date.now()]},"Warning withdrawn ✓");
+  });
   $("aList").querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>{
     const t=prompt("Write the reason for blocking this seller:");
     if(!t||!t.trim())return;
