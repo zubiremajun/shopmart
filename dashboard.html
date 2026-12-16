@@ -679,7 +679,8 @@ function openApply(){
   <div class="field"><label>Shop Name</label><input id="aShop" type="text"></div>
   <div class="field"><label>Shop Address</label><input id="aAddr" type="text"></div>
   <div class="field"><label>Mobile Number</label><input id="aPhone" type="tel" value="${esc(profile.phone||"")}"></div>
-  <div class="field"><label>Trade License / NID Number</label><input id="aNum" type="text"></div>
+  <div class="field"><label>NID Number</label><input id="aNid" type="text" inputmode="numeric"></div>
+  <div class="field"><label>Trade License Number (optional)</label><input id="aLic" type="text"></div>
   <div class="field"><label>Documents (trade license, NID, shop photo) - up to 3 photos</label><input id="aDocs" type="file" accept="image/*" multiple></div>
   <div id="aMsg"></div>
   <button class="primary" id="aBtn" type="button">SUBMIT APPLICATION</button>`);
