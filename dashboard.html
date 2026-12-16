@@ -632,6 +632,7 @@ function fillAccount(){
   const name=profile.fullName||user.displayName||"ShopMart Member";
   $("pName").textContent=name;$("pEmail").textContent=user.email||"";
   $("avatar").textContent=name.trim().charAt(0).toUpperCase()||"S";
+  refreshSeller();
 }
 $("logoutBtn").onclick=async()=>{
   const b=$("logoutBtn");b.disabled=true;b.textContent="Please wait...";
