@@ -836,7 +836,7 @@ $("sellForm").addEventListener("submit",async e=>{
     const ref=await addDoc(collection(db,"products"),data);
     const p={id:ref.id,...data};
     products=products.filter(x=>!x.demo);products.unshift(p);byId={};products.forEach(x=>byId[x.id]=x);
-    $("sellForm").reset();renderHome();
+    $("sellForm").reset();$("offerBox").classList.add("hidden");$("offerBtn").textContent="🔥 ADD OFFER";applyOffers();renderHome();
     show("home");toast("Product published ✓");
   }catch(err){
     console.error(err);
