@@ -831,7 +831,7 @@ $("sellForm").addEventListener("submit",async e=>{
     const fp=fingerprint(await loadImg(img));
     const data={
       title,category:$("sCat").value,price,oldPrice:old>price?old:0,desc:$("sDesc").value.trim(),
-      img,hash:fp.bits,sellerId:user.uid,sellerName:profile.fullName||user.displayName||"Seller",createdAt:Date.now()
+      img,imgs,offerPrice,offerEnd,hash:fp.bits,sellerId:user.uid,sellerName:profile.fullName||user.displayName||"Seller",createdAt:Date.now()
     };
     const ref=await addDoc(collection(db,"products"),data);
     const p={id:ref.id,...data};
