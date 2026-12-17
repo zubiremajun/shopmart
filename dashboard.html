@@ -249,11 +249,20 @@ nav .badge{position:absolute;top:2px;left:55%;background:#ef4b0a;color:#fff;font
     <h3 style="margin-bottom:6px">Sell a Product</h3>
     <p style="font-size:13px;color:#888;margin-bottom:16px">Your product will appear for all ShopMart members.</p>
     <form id="sellForm" novalidate>
-      <div class="field"><label>Product Photo</label><input id="sImg" type="file" accept="image/*"></div>
+      <div class="field"><label>Front Photo <b style="color:#d63031">*</b></label><input id="sImg" type="file" accept="image/*"></div>
+      <div class="field"><label>Back Photo (optional)</label><input id="sImg2" type="file" accept="image/*"></div>
+      <div class="field"><label>Left Side Photo (optional)</label><input id="sImg3" type="file" accept="image/*"></div>
+      <div class="field"><label>Right Side Photo (optional)</label><input id="sImg4" type="file" accept="image/*"></div>
       <div class="field"><label>Product Name</label><input id="sTitle2" type="text" placeholder="e.g. Men's Analog Watch"></div>
       <div class="field"><label>Category</label><select id="sCat"></select></div>
       <div class="field"><label>Price (৳)</label><input id="sPrice" type="number" min="1" inputmode="numeric"></div>
       <div class="field"><label>Old Price (৳, optional)</label><input id="sOld" type="number" min="1" inputmode="numeric"></div>
+      <button class="ghost" id="offerBtn" type="button" style="width:100%;margin-bottom:12px">🔥 ADD OFFER</button>
+      <div id="offerBox" class="hidden">
+        <div class="field"><label>Offer Price (৳)</label><input id="sOfferPrice" type="number" min="1" inputmode="numeric"></div>
+        <div class="field"><label>Offer ends on (date and time)</label><input id="sOfferEnd" type="datetime-local" step="1"></div>
+        <p style="font-size:12px;color:#888;margin-bottom:12px">After the offer ends, the price automatically goes back to the regular Price above.</p>
+      </div>
       <div class="field"><label>Description</label><textarea id="sDesc" rows="3"></textarea></div>
       <button class="primary" id="sBtn" type="submit">PUBLISH PRODUCT</button>
     </form>
