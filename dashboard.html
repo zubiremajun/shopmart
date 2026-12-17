@@ -825,6 +825,9 @@ $("sellForm").addEventListener("submit",async e=>{
   const btn=$("sBtn");btn.disabled=true;btn.textContent="Please wait...";
   try{
     const img=await compress(f);
+    const extra=[];
+    for(const idd of ["sImg2","sImg3","sImg4"]){const ff=$(idd).files[0];if(ff)extra.push(await compress(ff))}
+    const imgs=[img,...extra];
     const fp=fingerprint(await loadImg(img));
     const data={
       title,category:$("sCat").value,price,oldPrice:old>price?old:0,desc:$("sDesc").value.trim(),
