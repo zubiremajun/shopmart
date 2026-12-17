@@ -816,6 +816,12 @@ $("sellForm").addEventListener("submit",async e=>{
   if(!f){notice("Please choose a product photo.");return}
   if(title.length<3){notice("Enter the product name.");return}
   if(!(price>0)){notice("Enter a valid price.");return}
+  let offerPrice=0,offerEnd=0;
+  if(!$("offerBox").classList.contains("hidden")){
+  offerPrice=Number($("sOfferPrice").value);offerEnd=new Date($("sOfferEnd").value).getTime();
+   if(!(offerPrice>0)||offerPrice>=price){notice("Offer price must be lower than the regular price.");return}
+   if(!offerEnd||offerEnd<=Date.now()){notice("Offer end time must be in the future.");return}
+  }
   const btn=$("sBtn");btn.disabled=true;btn.textContent="Please wait...";
   try{
     const img=await compress(f);
