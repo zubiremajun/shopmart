@@ -367,10 +367,10 @@ function pcard(p,extra=""){
   const off=p.oldPrice&&p.oldPrice>p.price?Math.round((1-p.price/p.oldPrice)*100):0;
   const img=p.img?`<img src="${p.img}" alt="">`:esc(p.emoji||"🛍️");
   return `<div class="pcard" data-id="${esc(p.id)}">
-    <div class="pimg">${img}</div>
-    ${off?`<span class="off">-${off}%</span>`:""}${extra}
-    <div class="pinfo"><div class="pname">${esc(p.title)}</div>
-    <div class="pprice"><b>${taka(p.price)}</b>${off?`<s>${taka(p.oldPrice)}</s>`:""}</div></div></div>`;
+  <div class="pimg">${img}</div>
+  ${off?`<span class="off">-${off}%</span>`:""}${extra}
+  <div class="pinfo"><div class="pname">${esc(p.title)}</div>
+  <div class="pprice"><b>${taka(p.price)}</b>${off?`<s>${taka(p.oldPrice)}</s>`:""}</div>${p.offerOn?`<span class="cdtag">⏱ <span class="cd" data-end="${p.offerEnd}">${fmtLeft(p.offerEnd-Date.now())}</span></span>`:""}</div></div>`;
 }
 document.addEventListener("click",e=>{
   const c=e.target.closest(".pcard");
