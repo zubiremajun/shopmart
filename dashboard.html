@@ -585,6 +585,10 @@ function openProduct(id){
   });
   $("addC").onclick=()=>{addCart(id);closeModal()};
   $("buyN").onclick=()=>{addCart(id);closeModal();show("cart")};
+  if(p.sellerId&&user&&p.sellerId===user.uid){
+  $("sheet").querySelector(".row2").innerHTML=`<button class="primary" id="editP" type="button">✏️ EDIT PRODUCT</button>`;
+  $("editP").onclick=()=>openEdit(id);
+  }
 }
 function closeModal(){$("modal").classList.add("hidden")}
 $("modal").onclick=e=>{if(e.target.id==="modal")closeModal()};
