@@ -852,7 +852,50 @@ $("sellForm").addEventListener("submit",async e=>{
     notice("Could not publish. Photo may be too large or Firestore rules block writing.");
   }finally{btn.disabled=false;btn.textContent="PUBLISH PRODUCT"}
 });
-
+/* ---------------- offers & gallery ---------------- */
+let curProd=null;
+document.head.insertAdjacentHTML("beforeend",`<style>
+.cdtag{display:block;margin-top:5px;background:#fff0e0;color:#d63b00;font-size:11px;font-weight:bold;padding:3px 6px;border-radius:6px}
+.thumbs{display:flex;gap:6px;margin-top:8px;overflow-x:auto}
+.thumbs img{width:58px;height:58px;object-fit:cover;border-radius:8px;border:2px solid transparent;cursor:pointer;flex-shrink:0}
+.thumbs img.on{border-color:#f47716}
+.offbox{background:#fff4e0;border:2px dashed #ef4b0a;border-radius:12px;padding:10px;margin:8px 0;color:#d63b00;font-size:14px}
+.offbox b{font-size:18px}
+</style>`);
+function applyOffers(){
+  const now=Date.now();
+  products.forEach(p=>{
+    if(p.regular===undefined)p.regular=p.price;
+    if(p.oldOrig===undefined)p.oldOrig=p.oldPrice||0;
+    p.offerOn=!!(p.offerPrice&&p.offerEnd&&now<p.offerEnd);
+    p.price=p.offerOn?p.offerPrice:p.regular;
+    p.oldPrice=p.offerOn?Math.max(p.regular,p.oldOrig):p.oldOrig;
+  });
+}
+function fmtLeft(ms){
+  let s=Math.max(0,Math.floor(ms/1000));
+  const d=Math.floor(s/86400);s%=86400;
+  const h=String(Math.floor(s/3600)).padStart(2,"0"),m=String(Math.floor(s%3600/60)).padStart(2,"0"),sc=String(s%60).padStart(2,"0");
+  return (d?d+"d ":"")+h+":"+m+":"+sc;
+}
+setInterval(()=>{
+  const now=Date.now();let expired=false;
+  document.querySelectorAll(".cd").forEach(el=>{
+    const left=Number(el.dataset.end)-now;
+    if(left<=0){expired=true;el.classList.remove("cd");el.textContent="Offer ended"}
+    else el.textContent=fmtLeft(left);
+  });
+  if(expired){
+    applyOffers();renderHome();
+    if(curProd&&!$("modal").classList.contains("hidden"))openProduct(curProd);
+    toast("An offer has ended");
+  }
+},1000);
+$("offerBtn").onclick=()=>{
+  const hid=$("offerBox").classList.toggle("hidden");
+  $("offerBtn").textContent=hid?"🔥 ADD OFFER":"✖ REMOVE OFFER";
+};
+  
 /* ---------------- auth guard ---------------- */
 let started=false;
 onAuthStateChanged(auth,async u=>{
