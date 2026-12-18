@@ -602,9 +602,10 @@ function updBadge(){
   $("cartBadge").textContent=n;$("cartBadge").classList.toggle("hidden",!n);
 }
 function addCart(id){
-  const c=cart.find(x=>x.id===id);
-  if(c)c.qty++;else cart.push({id,qty:1});
-  saveCart();toast("Added to cart ✓");
+const pp=byId[id];if(pp&&user&&pp.sellerId===user.uid){toast("You cannot order your own product");return}
+const c=cart.find(x=>x.id===id);
+if(c)c.qty++;else cart.push({id,qty:1});
+ saveCart();toast("Added to cart ✓");
 }
 function renderCart(){
   const items=cart.map(c=>({...c,p:byId[c.id]})).filter(x=>x.p);
