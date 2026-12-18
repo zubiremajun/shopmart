@@ -441,6 +441,7 @@ async function loadProducts(){
     notice("Could not load products. Check your Firestore rules.");
   }
   products=real.length?real:DEMO;
+   applyOffers();
   byId={};products.forEach(p=>byId[p.id]=p);
   renderHome();
 }
