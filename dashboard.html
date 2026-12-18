@@ -565,16 +565,24 @@ $("imgFile").onchange=async e=>{
 /* ---------------- product detail ---------------- */
 function openProduct(id){
   const p=byId[id];if(!p)return;
+  curProd=id;
   const off=discount(p)?Math.round(discount(p)*100):0;
+  const imgs=(p.imgs&&p.imgs.length?p.imgs:(p.img?[p.img]:[])).filter(Boolean);
   $("sheet").innerHTML=`<button class="close" id="xClose" type="button">✕</button>
-    <div class="pimg">${p.img?`<img src="${p.img}">`:esc(p.emoji||"🛍️")}</div>
+    <div class="pimg" id="mainImg">${imgs[0]?`<img src="${imgs[0]}">`:esc(p.emoji||"🛍️")}</div>
+    ${imgs.length>1?`<div class="thumbs">${imgs.map((s,i)=>`<img src="${s}" class="${i?"":"on"}">`).join("")}</div>`:""}
     <h2>${esc(p.title)}</h2>
+    ${p.offerOn?`<div class="offbox">🔥 Offer ends in <b class="cd" data-end="${p.offerEnd}">${fmtLeft(p.offerEnd-Date.now())}</b><br><small>After that the price will be ${taka(p.regular)}</small></div>`:""}
     <div><span class="big">${taka(p.price)}</span> ${off?`<s style="color:#aaa">${taka(p.oldPrice)}</s> <b style="color:#ef4b0a">-${off}%</b>`:""}</div>
     <p class="d">${esc(p.desc||"")}</p>
     <p class="d">📂 ${esc(p.category||"")} &nbsp;•&nbsp; 🏪 ${esc(p.sellerName||"Seller")}</p>
     <div class="row2"><button class="ghost" id="addC" type="button">ADD TO CART</button><button class="primary" id="buyN" type="button">BUY NOW</button></div>`;
   $("modal").classList.remove("hidden");
   $("xClose").onclick=closeModal;
+  $("sheet").querySelectorAll(".thumbs img").forEach(t=>t.onclick=()=>{
+    $("mainImg").innerHTML=`<img src="${t.src}">`;
+    $("sheet").querySelectorAll(".thumbs img").forEach(x=>x.classList.toggle("on",x===t));
+  });
   $("addC").onclick=()=>{addCart(id);closeModal()};
   $("buyN").onclick=()=>{addCart(id);closeModal();show("cart")};
 }
