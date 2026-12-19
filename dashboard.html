@@ -681,6 +681,7 @@ async function showOrders(filter){
     let list=[];snap.forEach(d=>list.push({id:d.id,...d.data()}));
     list.sort((a,b)=>b.createdAt-a.createdAt);
     if(filter!=="all")list=list.filter(o=>o.status===filter);
+    list=list.filter(o=>!(o.status==="cancelled"&&o.cancelledBy==="customer"));
     $("oList").innerHTML=list.length?list.map(o=>`<div class="card" style="margin:8px 0">
       <div style="display:flex;justify-content:space-between;font-size:12px;color:#888"><span>#${esc(o.id.slice(0,8))}</span><b style="color:#f47716;text-transform:uppercase">${esc(o.status)}</b></div>
       ${o.items.map(i=>`<div style="font-size:13px;margin-top:6px">${esc(i.title)} × ${i.qty}</div>`).join("")}
