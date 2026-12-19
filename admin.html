@@ -342,6 +342,7 @@ function renderActive(){
       ${a.warning&&a.warning.text?`<button class="dbtn edit" data-cw="${esc(a.id)}" type="button">Withdraw Warning</button>`:""}
       ${a.status==="approved"?`<button class="dbtn del" data-b="${esc(a.id)}" type="button">Block</button>`:`<button class="dbtn ok" data-ub="${esc(a.id)}" type="button">Approve / Unblock</button>`}
       <button class="dbtn" style="background:#000" data-xs="${esc(a.id)}" type="button">Delete</button>
+     <button class="dbtn edit" data-dc="${esc(a.id)}" type="button">📄 Documents</button>
     </div></div>`}).join(""):`<div class="empty">No sellers here.</div>`;
   const upd=async(id,data,msg)=>{
     try{await updateDoc(doc(db,"sellerApplications",id),data);
@@ -382,6 +383,41 @@ function renderActive(){
   });
 }
 $("af").onchange=renderActive;
+  /* seller documents viewer */
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-dc]");
+  if(b)openDocs(b.dataset.dc);
+});
+function openDocs(id){
+  const a=apps.find(x=>x.id===id);if(!a)return;
+  const ds=docList(a);
+  const old=document.getElementById("docModal");if(old)old.remove();
+  const m=document.createElement("div");
+  m.id="docModal";
+  m.style.cssText="position:fixed;inset:0;z-index:250;background:#000a;display:flex;align-items:flex-end;justify-content:center";
+  m.innerHTML=`<div style="width:100%;max-width:600px;max-height:92vh;overflow-y:auto;background:#fff;border-radius:22px 22px 0 0;padding:16px">
+    <button type="button" id="docClose" style="float:right;border:0;background:#eee;border-radius:50%;width:34px;height:34px;font-size:16px">✕</button>
+    <h2 style="font-size:18px;margin-bottom:10px">📄 Seller Documents</h2>
+    <div style="font-size:13px;line-height:1.7;background:#fff7f0;border-radius:12px;padding:12px;margin-bottom:12px">
+      <div>🏪 <b>Shop Name:</b> ${esc(a.shopName||"-")}</div>
+      <div>👤 <b>Name:</b> ${esc(a.name||"-")}</div>
+      <div>✉️ <b>Email:</b> ${esc(a.email||"-")}</div>
+      <div>📞 <b>Mobile:</b> ${esc(a.phone||"-")}</div>
+      <div>📍 <b>Address:</b> ${esc(a.address||"-")}</div>
+      <div>🪪 <b>NID Number:</b> ${esc(a.nidNumber||a.idNumber||"-")}</div>
+      <div>📄 <b>Trade License No:</b> ${esc(a.licenseNumber||"-")}</div>
+      <div>🕒 <b>Applied:</b> ${a.createdAt?new Date(a.createdAt).toLocaleString():"-"}</div>
+    </div>
+    ${ds.length?ds.map(x=>`<div style="margin-bottom:12px"><div style="font-weight:bold;font-size:13px;margin-bottom:5px">${esc(x[0])}</div><img src="${x[1]}" class="dzoom" style="width:100%;border-radius:10px;border:1px solid #ddd"></div>`).join(""):`<div class="empty">No documents found.</div>`}
+  </div>`;
+  document.body.appendChild(m);
+  $("docClose").onclick=()=>m.remove();
+  m.onclick=ev=>{if(ev.target===m)m.remove()};
+  m.querySelectorAll(".dzoom").forEach(im=>im.onclick=()=>{
+    const l=document.createElement("div");l.className="lb";l.style.zIndex="400";
+    l.innerHTML=`<img src="${im.src}">`;l.onclick=()=>l.remove();document.body.appendChild(l);
+  });
+}
 
 
 /* apply review: rejected applications only */
