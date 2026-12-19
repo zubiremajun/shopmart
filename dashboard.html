@@ -443,9 +443,11 @@ async function loadProducts(){
     console.error(err);
     notice("Could not load products. Check your Firestore rules.");
   }
-  products=real.length?real:DEMO;
-   applyOffers();
-  byId={};products.forEach(p=>byId[p.id]=p);
+    products=real.length?real:DEMO;
+  applyOffers();
+  window.allProducts=products;
+  products=products.filter(p=>!p.stopped);
+  byId={};window.allProducts.forEach(p=>byId[p.id]=p);
   renderHome();
 }
 
