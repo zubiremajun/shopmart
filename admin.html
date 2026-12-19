@@ -139,6 +139,11 @@ const taka=n=>"৳"+Number(n||0).toLocaleString("en-US");
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 
 let products=[],orders=[],users=[],apps=[];
+  const WAIT=10*60*60*1000;
+let lastShown=0;
+const isCx=o=>o.status==="cancelled"&&o.cancelledBy==="customer";
+const isHidden=o=>o.status==="pending"&&!o.cancelledBy&&(o.createdAt||0)+WAIT>Date.now();
+const shownOrders=()=>orders.filter(o=>!isHidden(o)&&!isCx(o));
 
 function toast(t){const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2000)}
 function fail(m){$("err").innerHTML=m?`<div class="err">${esc(m)}</div>`:""}
