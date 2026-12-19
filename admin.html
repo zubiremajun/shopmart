@@ -211,11 +211,11 @@ $("pq").oninput=renderProducts;
 const STAT=["pending","processing","shipped","delivered","cancelled"];
 function renderOrders(){
   const f=$("of").value;
-  const list=orders.filter(o=>f==="all"||o.status===f);
+  const list=shownOrders().filter(o=>f==="all"||o.status===f);
   $("oList").innerHTML=list.length?list.map(o=>`<div class="ord">
     <div class="h"><span>#${esc(o.id.slice(0,8))}</span><span>${o.createdAt?new Date(o.createdAt).toLocaleString():""}</span></div>
     <div><b>${esc(o.buyerName||"Customer")}</b> • ${esc(o.buyerEmail||"")}</div>
-    <div>📞 ${esc(o.phone||"")}</div>
+    <div>📞 ${esc(o.phone||"")}${o.phone2?" / "+esc(o.phone2):""}</div>
     <div>📍 ${esc(o.address||"")}</div>
     ${(o.items||[]).map(i=>`<div>• ${esc(i.title)} × ${i.qty} — ${taka(i.price*i.qty)}</div>`).join("")}
     <div class="row"><b>Total: ${taka(o.total)}</b>
@@ -233,6 +233,38 @@ function renderOrders(){
   });
 }
 $("of").onchange=renderOrders;
+  /* customer cancelled orders */
+function renderCancelled(){
+  const list=orders.filter(isCx).sort((a,b)=>(b.cancelledAt||0)-(a.cancelledAt||0));
+  $("cxCount").textContent=list.length;
+  $("cxList").innerHTML=list.length?list.map(o=>`<div class="ord">
+    <div class="h"><span>#${esc(o.id.slice(0,8))}</span><span class="badge b-rejected">CANCELLED</span></div>
+    <div><b>${esc(o.buyerName||"Customer")}</b> • ${esc(o.buyerEmail||"")}</div>
+    <div>📞 ${esc(o.phone||"")}${o.phone2?" / "+esc(o.phone2):""}</div>
+    <div>📍 ${esc(o.address||"")}</div>
+    ${(o.items||[]).map(i=>`<div>• ${esc(i.title)} × ${i.qty} — ${taka(i.price*i.qty)}</div>`).join("")}
+    <div class="cxreason">❓ <b>Reason:</b> ${esc(o.cancelReason||"-")}${o.cancelNote?`<br>✍️ ${esc(o.cancelNote)}`:""}</div>
+    <div style="font-size:11px;color:#888;margin-top:6px">Ordered: ${o.createdAt?new Date(o.createdAt).toLocaleString():"-"}<br>Cancelled: ${o.cancelledAt?new Date(o.cancelledAt).toLocaleString():"-"}</div>
+    <div class="row"><b>Total: ${taka(o.total)}</b><button class="dbtn del" data-cd="${esc(o.id)}" type="button">Delete order</button></div>
+  </div>`).join(""):`<div class="empty">No cancelled orders.</div>`;
+  $("cxList").querySelectorAll("[data-cd]").forEach(b=>b.onclick=async()=>{
+    if(!confirm("Delete this order?"))return;
+    try{await deleteDoc(doc(db,"orders",b.dataset.cd));orders=orders.filter(o=>o.id!==b.dataset.cd);renderAll();toast("Deleted ✓")}
+    catch(e){toast("Failed")}
+  });
+}
+function cxShow(on){
+  $("cxView").classList.toggle("hidden",!on);
+  $("cxBtn").classList.toggle("hidden",on);
+  $("of").classList.toggle("hidden",on);
+  $("oList").classList.toggle("hidden",on);
+}
+$("cxBtn").onclick=()=>cxShow(true);
+$("cxBack").onclick=()=>cxShow(false);
+/* every 30s: show orders whose wait time has ended */
+setInterval(()=>{
+  if(shownOrders().length!==lastShown){renderStats();renderOrders()}
+},30000);
 
 function renderUsers(){
   const q=$("uq").value.trim().toLowerCase();
