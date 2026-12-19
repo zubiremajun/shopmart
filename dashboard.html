@@ -687,6 +687,7 @@ async function showOrders(filter){
       ${o.items.map(i=>`<div style="font-size:13px;margin-top:6px">${esc(i.title)} × ${i.qty}</div>`).join("")}
       <div style="font-size:12px;color:#666;margin-top:6px">${esc(o.address||"")}<br>Phone: ${esc(o.phone||"")}${o.phone2?" / "+esc(o.phone2):""}</div>
       <div style="margin-top:8px;font-weight:bold">Total: ${taka(o.total)}</div>
+      ${cancelBox(o)}
       <div style="font-size:11px;color:#999;margin-top:4px">${new Date(o.createdAt).toLocaleString()}</div></div>`).join("")
       :`<div class="empty"><div class="e">🧾</div>No orders here.</div>`;
   }catch(err){$("oList").innerHTML=`<div class="msg error">Could not load orders. Check your Firestore rules.</div>`}
