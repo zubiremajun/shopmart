@@ -608,6 +608,7 @@ function updBadge(){
   $("cartBadge").textContent=n;$("cartBadge").classList.toggle("hidden",!n);
 }
 function addCart(id){
+if(byId[id]&&byId[id].stopped){toast("This product is not available");return}
 const pp=byId[id];if(pp&&user&&pp.sellerId===user.uid){toast("You cannot order your own product");return}
 const c=cart.find(x=>x.id===id);
 if(c)c.qty++;else cart.push({id,qty:1});
