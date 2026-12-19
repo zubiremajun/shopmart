@@ -210,6 +210,48 @@ function renderProducts(){
   });
 }
 $("pq").oninput=renderProducts;
+ 
+  /* stop / unhide product */
+document.addEventListener("click",e=>{
+  const s=e.target.closest("[data-st]");
+  if(s)openStop(s.dataset.st);
+  const u=e.target.closest("[data-uh]");
+  if(u)doUnhide(u.dataset.uh);
+});
+function openStop(id){
+  const p=products.find(x=>x.id===id);if(!p)return;
+  const old=document.getElementById("stopModal");if(old)old.remove();
+  const m=document.createElement("div");
+  m.id="stopModal";
+  m.style.cssText="position:fixed;inset:0;z-index:250;background:#000a;display:flex;align-items:flex-end;justify-content:center";
+  m.innerHTML=`<div style="width:100%;max-width:600px;background:#fff;border-radius:22px 22px 0 0;padding:16px">
+    <button type="button" id="stClose" style="float:right;border:0;background:#eee;border-radius:50%;width:34px;height:34px;font-size:16px">✕</button>
+    <h2 style="font-size:18px;margin-bottom:6px">⛔ Stop Product</h2>
+    <p style="font-size:13px;color:#666;margin-bottom:10px">${esc(p.title)}<br>Customers will not see this product. Only the seller and admin can see it.</p>
+    <label style="font-size:13px;font-weight:bold">Reason <b style="color:#d63031">*</b></label>
+    <textarea id="stReason" rows="3" style="width:100%;margin:6px 0 10px;padding:10px;border:1px solid #ddd;border-radius:9px;outline:none" placeholder="Why is this product being stopped?"></textarea>
+    <div id="stMsg"></div>
+    <button type="button" id="stGo" style="width:100%;height:46px;border:0;border-radius:10px;background:#7c3aed;color:#fff;font-weight:bold">SUBMIT</button>
+  </div>`;
+  document.body.appendChild(m);
+  $("stClose").onclick=()=>m.remove();
+  m.onclick=ev=>{if(ev.target===m)m.remove()};
+  $("stGo").onclick=async()=>{
+    const t=$("stReason").value.trim();
+    if(t.length<3){$("stMsg").innerHTML=`<div class="err" style="margin:0 0 10px">Please write the reason.</div>`;return}
+    const b=$("stGo");b.disabled=true;b.textContent="Please wait...";
+    const data={stopped:true,stopReason:t,stoppedAt:Date.now()};
+    try{await updateDoc(doc(db,"products",id),data);Object.assign(p,data);renderAll();m.remove();toast("Product stopped ✓")}
+    catch(err){console.error(err);$("stMsg").innerHTML=`<div class="err" style="margin:0 0 10px">Failed. Try again.</div>`;b.disabled=false;b.textContent="SUBMIT"}
+  };
+}
+async function doUnhide(id){
+  const p=products.find(x=>x.id===id);if(!p)return;
+  if(!confirm("Show this product to customers again?"))return;
+  const data={stopped:false,stopReason:"",stoppedAt:0};
+  try{await updateDoc(doc(db,"products",id),data);Object.assign(p,data);renderAll();toast("Product visible ✓")}
+  catch(err){console.error(err);toast("Failed")}
+}
 
 const STAT=["pending","processing","shipped","delivered","cancelled"];
 function renderOrders(){
