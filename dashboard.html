@@ -620,24 +620,33 @@ function renderCart(){
     <div class="qty"><button data-m="${esc(x.id)}" type="button">−</button><span>${x.qty}</span><button data-p="${esc(x.id)}" type="button">+</button></div></div>
     <button class="del" data-d="${esc(x.id)}" type="button">🗑</button></div>`).join("")+`
     <div class="total"><span>Total</span><span>${taka(total)}</span></div>
-    <div class="field"><label>Delivery Address</label><textarea id="addr" rows="2" placeholder="House, road, area, city"></textarea></div>
-    <div class="field"><label>Mobile Number</label><input id="oPhone" type="tel" value="${esc(profile.phone||"")}"></div>
+    <p style="font-size:12px;color:#888;margin-bottom:10px"><b style="color:#d63031">*</b> Required</p>
+    <div class="field"><label>Division <b style="color:#d63031">*</b></label><input id="oDiv" type="text" autocomplete="off"></div>
+    <div class="field"><label>Camp <b style="color:#d63031">*</b></label><input id="oCamp" type="text" autocomplete="off"></div>
+    <div class="field"><label>Block <b style="color:#d63031">*</b></label><input id="oBlock" type="text" autocomplete="off"></div>
+    <div class="field"><label>Sub Block <b style="color:#d63031">*</b></label><input id="oSub" type="text" autocomplete="off"></div>
+    <div class="field"><label>Mobile Number <b style="color:#d63031">*</b></label><input id="oPhone" type="tel" value="${esc(profile.phone||"")}"></div>
+    <div class="field"><label>Receiver Mobile Number (optional)</label><input id="oPhone2" type="tel"></div>
     <p style="font-size:12px;color:#888;margin-bottom:10px">Payment: Cash on Delivery</p>
     <div id="ckMsg"></div>
     <button class="primary" id="placeBtn" type="button">PLACE ORDER</button>`;
-  $("cartBox").querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{const c=cart.find(x=>x.id===b.dataset.m);c.qty--;if(c.qty<1)cart=cart.filter(x=>x!==c);saveCart();renderCart()});
-  $("cartBox").querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{cart.find(x=>x.id===b.dataset.p).qty++;saveCart();renderCart()});
-  $("cartBox").querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{cart=cart.filter(x=>x.id!==b.dataset.d);saveCart();renderCart()});
-  $("placeBtn").onclick=async()=>{
-    const address=$("addr").value.trim(),phone=$("oPhone").value.trim();
+    $("cartBox").querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{const c=cart.find(x=>x.id===b.dataset.m);c.qty--;if(c.qty<1)cart=cart.filter(x=>x!==c);saveCart();renderCart()});
+    $("cartBox").querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{cart.find(x=>x.id===b.dataset.p).qty++;saveCart();renderCart()});
+    $("cartBox").querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{cart=cart.filter(x=>x.id!==b.dataset.d);saveCart();renderCart()});
+      $("placeBtn").onclick=async()=>{
+    const division=$("oDiv").value.trim(),camp=$("oCamp").value.trim(),
+          block=$("oBlock").value.trim(),subBlock=$("oSub").value.trim(),
+          phone=$("oPhone").value.trim(),phone2=$("oPhone2").value.trim();
     const ck=$("ckMsg");
-    if(address.length<8){ck.innerHTML=`<div class="msg error">Enter your full delivery address.</div>`;return}
+    if(!division||!camp||!block||!subBlock){ck.innerHTML=`<div class="msg error">Please fill all fields marked with *</div>`;return}
     if(phone.length<8){ck.innerHTML=`<div class="msg error">Enter your mobile number.</div>`;return}
+    const address=`Division: ${division}, Camp: ${camp}, Block: ${block}, Sub Block: ${subBlock}`;
     const btn=$("placeBtn");btn.disabled=true;btn.textContent="Please wait...";
     try{
       await addDoc(collection(db,"orders"),{
         uid:user.uid,buyerName:profile.fullName||user.displayName||"",buyerEmail:user.email,
-        phone,address,payment:"COD",status:"pending",total,createdAt:Date.now(),
+        phone,phone2,division,camp,block,subBlock,address,
+        payment:"COD",status:"pending",total,createdAt:Date.now(),
         items:items.map(x=>({id:x.id,title:x.p.title,price:x.p.price,qty:x.qty,sellerId:x.p.sellerId||null}))
       });
       cart=[];saveCart();
