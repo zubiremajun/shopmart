@@ -1023,7 +1023,17 @@ function openEdit(id){
     }
   };
 }
-  
+
+  function openBanned(p){
+  openSheet(`<h2>🚫 Product Banned</h2>
+  <div class="pimg" style="height:140px;aspect-ratio:auto;font-size:60px;opacity:.5">${p.img?`<img src="${p.img}">`:esc(p.emoji||"🛍️")}</div>
+  <h2 style="font-size:16px">${esc(p.title)}</h2>
+  <div style="background:#fff0f0;border:2px dashed #d63031;border-radius:12px;padding:12px;margin-top:10px;color:#d63031">
+    <b>Reason from admin:</b><br>${esc(p.stopReason||"No reason given.")}
+    <div style="font-size:11px;margin-top:6px;opacity:.8">${p.stoppedAt?new Date(p.stoppedAt).toLocaleString():""}</div>
+  </div>
+  <p class="d">Customers cannot see this product. Contact admin if you think this is a mistake.</p>`);
+}
 /* ---------------- auth guard ---------------- */
 let started=false;
 onAuthStateChanged(auth,async u=>{
