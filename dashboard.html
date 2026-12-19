@@ -694,6 +694,63 @@ async function showOrders(filter){
 }
 document.querySelectorAll("[data-ord]").forEach(el=>el.onclick=()=>showOrders(el.dataset.ord));
 $("mOrders").onclick=()=>showOrders("all");
+  /* ---------------- cancel order (10 hours) ---------------- */
+const CANCEL_MS=10*60*60*1000;
+const orderMap={};
+function cancelBox(o){
+  orderMap[o.id]=o;
+  const end=(o.createdAt||0)+CANCEL_MS;
+  if(o.status!=="pending"||end<=Date.now())return "";
+  return `<div class="cbox" data-end="${end}">
+    <div style="font-size:12px;color:#d63b00;font-weight:bold;margin-top:8px">⏱ Cancel available for <span class="ct">${fmtLeft(end-Date.now())}</span></div>
+    <button type="button" class="ghost ocBtn" data-oid="${esc(o.id)}" style="width:100%;height:42px;margin-top:8px">CANCEL ORDER</button></div>`;
+}
+setInterval(()=>{
+  const now=Date.now();
+  document.querySelectorAll(".cbox").forEach(b=>{
+    const left=Number(b.dataset.end)-now;
+    if(left<=0)b.remove();
+    else b.querySelector(".ct").textContent=fmtLeft(left);
+  });
+},1000);
+document.addEventListener("click",e=>{
+  const b=e.target.closest(".ocBtn");
+  if(b)openCancel(b.dataset.oid);
+});
+function openCancel(id){
+  const o=orderMap[id];if(!o)return;
+  const reasons=["Delivery charge is too high","Price is too high","Seller behavior was bad","Did not like the product","Others"];
+  openSheet(`<h2>Cancel Order</h2>
+  <p class="d">Please tell us why you want to cancel this order.</p>
+  <div class="field"><label>Reason <b style="color:#d63031">*</b></label>
+  ${reasons.map(r=>`<label style="display:flex;align-items:center;gap:10px;font-weight:normal;padding:11px 0;border-bottom:1px solid #eee"><input type="radio" name="cr" value="${r}" style="width:auto"> ${r}</label>`).join("")}
+  </div>
+  <div class="field hidden" id="crOtherBox"><label>Write your reason <b style="color:#d63031">*</b></label><textarea id="crOther" rows="3"></textarea></div>
+  <div id="crMsg"></div>
+  <div class="row2"><button class="ghost" id="crBack" type="button">KEEP ORDER</button><button class="primary" id="crGo" type="button">CANCEL ORDER</button></div>`);
+  const upd=()=>{const c=document.querySelector('input[name="cr"]:checked');$("crOtherBox").classList.toggle("hidden",!(c&&c.value==="Others"))};
+  document.querySelectorAll('input[name="cr"]').forEach(r=>r.onchange=upd);
+  $("crBack").onclick=closeModal;
+  $("crGo").onclick=async()=>{
+    const c=document.querySelector('input[name="cr"]:checked'),m=$("crMsg");
+    if(!c){m.innerHTML=`<div class="msg error">Please select a reason.</div>`;return}
+    const note=$("crOther").value.trim();
+    if(c.value==="Others"&&note.length<3){m.innerHTML=`<div class="msg error">Please write your reason.</div>`;return}
+    if(Date.now()>=(o.createdAt||0)+CANCEL_MS){m.innerHTML=`<div class="msg error">Cancel time is over.</div>`;return}
+    const b=$("crGo");b.disabled=true;b.textContent="Please wait...";
+    try{
+      await setDoc(doc(db,"orders",id),{
+        status:"cancelled",cancelReason:c.value,cancelNote:c.value==="Others"?note:"",
+        cancelledBy:"customer",cancelledAt:Date.now()
+      },{merge:true});
+      closeModal();toast("Order cancelled ✓");showOrders("all");
+    }catch(err){
+      console.error(err);
+      m.innerHTML=`<div class="msg error">Could not cancel. Check your Firestore rules.</div>`;
+      b.disabled=false;b.textContent="CANCEL ORDER";
+    }
+  };
+}
 /* ---------------- seller application ---------------- */
 let sellerStatus="none";
 let sellerWarn="",sellerBlock="",sellerReq="";
