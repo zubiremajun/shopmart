@@ -169,9 +169,10 @@ async function loadAll(){
   }catch(e){console.error(e);fail("Could not load data. Check Firestore rules.")}
   renderAll();
 }
-function renderAll(){renderStats();renderProducts();renderOrders();renderUsers();renderSellers();renderReview();renderActive()}
+function renderAll(){renderStats();renderProducts();renderOrders();renderUsers();renderSellers();renderReview();renderActive();renderCancelled()}
 
 function renderStats(){
+  const orders=shownOrders();lastShown=orders.length;
   const rev=orders.filter(o=>o.status==="delivered").reduce((a,o)=>a+(o.total||0),0);
   const pend=orders.filter(o=>o.status==="pending").length;
   $("stats").innerHTML=[
