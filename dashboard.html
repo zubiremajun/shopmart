@@ -569,6 +569,7 @@ $("imgFile").onchange=async e=>{
 
 /* ---------------- product detail ---------------- */
 function openProduct(id){
+const _b=byId[id];if(_b&&_b.stopped){openBanned(_b);return}
   const p=byId[id];if(!p)return;
   curProd=id;
   const off=discount(p)?Math.round(discount(p)*100):0;
