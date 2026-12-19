@@ -187,12 +187,12 @@ function renderStats(){
 function renderProducts(){
   const q=$("pq").value.trim().toLowerCase();
   const list=products.filter(p=>!q||(p.title+" "+p.category+" "+(p.sellerName||"")).toLowerCase().includes(q));
-  $("pList").innerHTML=list.length?list.map(p=>`<div class="item">
+  $("pList").innerHTML=list.length?list.map(p=>`<div class="item ${p.stopped?"stopped":""}">
     <div class="thumb">${p.img?`<img src="${p.img}">`:"🛍️"}</div>
     <div class="info"><div class="t">${esc(p.title)}</div>
       <div class="pr">${taka(p.price)} ${p.oldPrice?`<s style="color:#aaa;font-weight:normal">${taka(p.oldPrice)}</s>`:""}</div>
-      <div class="s">${esc(p.category)} • ${esc(p.sellerName||"")}</div></div>
-    <div class="acts"><button class="edit" data-e="${esc(p.id)}" type="button">Edit</button><button class="del" data-d="${esc(p.id)}" type="button">Delete</button></div>
+      <div class="s">${esc(p.category)} • ${esc(p.sellerName||"")}</div>${p.stopped?`<div class="stopnote">⛔ STOPPED: ${esc(p.stopReason||"")}</div>`:""}
+    <div class="acts"><button class="edit" data-e="${esc(p.id)}" type="button">Edit</button><button class="del" data-d="${esc(p.id)}" type="button">Delete</button>${p.stopped?`<button class="edit unhb" data-uh="${esc(p.id)}" type="button">Unhide</button>`:`<button class="edit stopb" data-st="${esc(p.id)}" type="button">Stop</button>`}</div>
   </div>`).join(""):`<div class="empty">No products.</div>`;
   $("pList").querySelectorAll("[data-d]").forEach(b=>b.onclick=async()=>{
     if(!confirm("Delete this product?"))return;
