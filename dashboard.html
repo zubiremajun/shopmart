@@ -661,24 +661,45 @@ function renderCart(){
     $("cartBox").querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{const c=cart.find(x=>x.id===b.dataset.m);c.qty--;if(c.qty<1)cart=cart.filter(x=>x!==c);saveCart();renderCart()});
     $("cartBox").querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{cart.find(x=>x.id===b.dataset.p).qty++;saveCart();renderCart()});
     $("cartBox").querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{cart=cart.filter(x=>x.id!==b.dataset.d);saveCart();renderCart()});
-      $("placeBtn").onclick=async()=>{
+      document.querySelectorAll("#payBtns button").forEach(b=>b.onclick=()=>{
+    document.querySelectorAll("#payBtns button").forEach(x=>x.classList.toggle("on",x===b));
+    const m=b.dataset.m;$("oPay").value=m;
+    $("payBox").classList.toggle("hidden",m==="COD");$("payName").textContent=m;
+  });
+  $("payCopy").onclick=()=>{try{navigator.clipboard.writeText("01821039596")}catch(e){}toast("Number copied ✓")};
+  $("placeBtn").onclick=async()=>{
     const division=$("oDiv").value.trim(),camp=$("oCamp").value.trim(),
     block=$("oBlock").value.trim(),subBlock=$("oSub").value.trim(),
     phone=$("oPhone").value.trim(),phone2=$("oPhone2").value.trim();
+    const method=$("oPay").value;
+    let payFrom="",trx="";
     const ck=$("ckMsg");
     if(!division||!camp||!block||!subBlock){ck.innerHTML=`<div class="msg error">Please fill all fields marked with *</div>`;return}
     if(phone.length<8){ck.innerHTML=`<div class="msg error">Enter your mobile number.</div>`;return}
+    if(method!=="COD"){
+      payFrom=$("oFrom").value.trim();trx=$("oTrx").value.trim().toUpperCase();
+      if(payFrom.length<8||trx.length<6){ck.innerHTML=`<div class="msg error">Enter the number you sent from and the Transaction ID.</div>`;return}
+      if(!/^[A-Z0-9]+$/.test(trx)){ck.innerHTML=`<div class="msg error">Transaction ID can only have letters and numbers.</div>`;return}
+    }
     const address=`Division: ${division}, Camp: ${camp}, Block: ${block}, Sub Block: ${subBlock}`;
     const btn=$("placeBtn");btn.disabled=true;btn.textContent="Please wait...";
+    if(method!=="COD"){
+      try{await setDoc(doc(db,"trx",method+"_"+trx),{uid:user.uid,at:Date.now()})}
+      catch(err){
+        ck.innerHTML=`<div class="msg error">This Transaction ID was already used or is not valid.</div>`;
+        btn.disabled=false;btn.textContent="PLACE ORDER";return;
+      }
+    }
     try{
       await addDoc(collection(db,"orders"),{
         uid:user.uid,buyerName:profile.fullName||user.displayName||"",buyerEmail:user.email,
         phone,phone2,division,camp,block,subBlock,address,
-        payment:"COD",status:"pending",total,createdAt:Date.now(),
+        payment:method,payFrom,trx,payStatus:method==="COD"?"cod":"pending",
+        status:"pending",total,createdAt:Date.now(),
         items:items.map(x=>({id:x.id,title:x.p.title,price:x.p.price,qty:x.qty,sellerId:x.p.sellerId||null}))
       });
       cart=[];saveCart();
-      $("cartBox").innerHTML=`<div class="empty"><div class="e">🎉</div><b>Order placed!</b><br>We will contact you soon.<br><br><button class="primary" id="vo" type="button">View My Orders</button></div>`;
+      $("cartBox").innerHTML=`<div class="empty"><div class="e">🎉</div><b>Order placed!</b><br>${method==="COD"?"We will contact you soon.":"Your payment is under review."}<br><br><button class="primary" id="vo" type="button">View My Orders</button></div>`;
       $("vo").onclick=()=>showOrders("all");
     }catch(err){
       ck.innerHTML=`<div class="msg error">Could not place order. Check your Firestore rules.</div>`;
