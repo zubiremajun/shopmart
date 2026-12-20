@@ -816,6 +816,11 @@ async function refreshSeller(){
     sellerReplyAt=(d.warnReply&&d.warnReply.at)||0;
     sellerBlock=d.blockReason||"";
     sellerReq=(d.request&&d.request.text)||"";
+     window.sellerCode=(s.exists()&&d.sellerCode)||"";
+    if($("pSid")){
+      $("pSid").textContent=window.sellerCode?"Profile ID: "+window.sellerCode:"";
+      $("pSid").classList.toggle("hidden",!window.sellerCode);
+    }
   }catch(e){sellerStatus="none";sellerWarn="";sellerWarnAt=0;sellerReply="";sellerReplyAt=0;sellerBlock="";sellerReq=""}
   const lbl={none:"📝 Apply to Sell",pending:"⏳ Application Pending",rejected:"❌ Rejected (Apply Again)",approved:"🏪 Sell a Product",blocked:"🚫 Blocked (Send Request)"}[sellerStatus];
   $("mSell").innerHTML=lbl+" <span>›</span>";
