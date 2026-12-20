@@ -179,7 +179,7 @@ async function loadAll(){
   }catch(e){console.error(e);fail("Could not load data. Check Firestore rules.")}
   renderAll();
 }
-function renderAll(){renderStats();renderProducts();renderOrders();renderUsers();renderSellers();renderReview();renderActive();renderCancelled()}
+function renderAll(){renderStats();renderProducts();renderOrders();renderUsers();renderSellers();renderReview();renderActive();renderCancelled();renderPayments()}
 
 function renderStats(){
   const orders=shownOrders();lastShown=orders.length;
