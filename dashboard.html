@@ -735,6 +735,7 @@ async function showOrders(filter){
       <div style="display:flex;justify-content:space-between;font-size:12px;color:#888"><span>#${esc(o.id.slice(0,8))}</span><b style="color:#f47716;text-transform:uppercase">${esc(o.status)}</b></div>
       ${o.items.map(i=>`<div style="font-size:13px;margin-top:6px">${esc(i.title)} × ${i.qty}</div>`).join("")}
       <div style="font-size:12px;color:#666;margin-top:6px">${esc(o.address||"")}<br>Phone: ${esc(o.phone||"")}${o.phone2?" / "+esc(o.phone2):""}</div>
+      <div style="font-size:12px;margin-top:6px;color:#555">💳 ${esc(o.payment||"COD")}${o.payStatus==="pending"?" • <b style='color:#d63b00'>Payment under review</b>":o.payStatus==="confirmed"?" • <b style='color:#168348'>Payment confirmed ✓</b>":o.payStatus==="rejected"?" • <b style='color:#d63031'>Payment rejected</b>":""}</div>
       <div style="margin-top:8px;font-weight:bold">Total: ${taka(o.total)}</div>
       ${cancelBox(o)}
       <div style="font-size:11px;color:#999;margin-top:4px">${new Date(o.createdAt).toLocaleString()}</div></div>`).join("")
