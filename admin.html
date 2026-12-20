@@ -93,6 +93,11 @@ button,input,select{font:inherit}button{cursor:pointer}
   <div id="t-prod" class="box hidden"><input class="search" id="pq" placeholder="Search products..."><div id="pList"></div></div>
   <div id="t-ord" class="box hidden">
   <button id="cxBtn" type="button" class="cxbtn"><span class="cxi">🚫</span><span class="cxt">Cancelled Orders<small>See why customers cancelled</small></span><span class="cxn" id="cxCount">0</span></button>
+  <button id="pyBtn" type="button" class="cxbtn pybtn"><span class="cxi">💳</span><span class="cxt">Payments<small>Verify TrxID and approve</small></span><span class="cxn" id="pyCount">0</span></button>
+  <div id="pyView" class="hidden">
+    <button id="pyBack" type="button" class="cxback">← Back to Orders</button>
+    <div id="pyList"></div>
+  </div>
   <div id="cxView" class="hidden">
   <button id="cxBack" type="button" class="cxback">← Back to Orders</button>
   <div id="cxList"></div>
