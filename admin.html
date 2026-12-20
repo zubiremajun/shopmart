@@ -152,7 +152,8 @@ let products=[],orders=[],users=[],apps=[];
 let lastShown=0;
 const isCx=o=>o.status==="cancelled"&&o.cancelledBy==="customer";
 const isHidden=o=>o.status==="pending"&&!o.cancelledBy&&(o.createdAt||0)+WAIT>Date.now();
-const shownOrders=()=>orders.filter(o=>!isHidden(o)&&!isCx(o));
+const isPay=o=>o.payment&&o.payment!=="COD"&&o.payStatus!=="confirmed";
+const shownOrders=()=>orders.filter(o=>!isHidden(o)&&!isCx(o)&&!isPay(o));
 
 function toast(t){const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2000)}
 function fail(m){$("err").innerHTML=m?`<div class="err">${esc(m)}</div>`:""}
