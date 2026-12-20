@@ -316,6 +316,48 @@ function cxShow(on){
 }
 $("cxBtn").onclick=()=>cxShow(true);
 $("cxBack").onclick=()=>cxShow(false);
+  /* payments */
+function pyShow(on){
+  $("pyView").classList.toggle("hidden",!on);
+  $("pyBtn").classList.toggle("hidden",on);
+  $("cxBtn").classList.toggle("hidden",on);
+  $("of").classList.toggle("hidden",on);
+  $("oList").classList.toggle("hidden",on);
+}
+$("pyBtn").onclick=()=>pyShow(true);
+$("pyBack").onclick=()=>pyShow(false);
+function renderPayments(){
+  const list=orders.filter(o=>o.payment&&o.payment!=="COD"&&o.payStatus!=="confirmed"&&!isCx(o)).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  $("pyCount").textContent=list.filter(o=>o.payStatus==="pending").length;
+  $("pyList").innerHTML=list.length?list.map(o=>{
+    const st=o.payStatus||"pending";
+    const bc=st==="rejected"?"b-rejected":"b-pending";
+    return `<div class="ord">
+    <div class="h"><span>#${esc(o.id.slice(0,8))}</span><span class="badge ${bc}">${esc(st)}</span></div>
+    <div><b>${esc(o.buyerName||"Customer")}</b> • ${esc(o.buyerEmail||"")}</div>
+    <div>📞 ${esc(o.phone||"")}${o.phone2?" / "+esc(o.phone2):""}</div>
+    <div>📍 ${esc(o.address||"")}</div>
+    ${(o.items||[]).map(i=>`<div>• ${esc(i.title)} × ${i.qty}</div>`).join("")}
+    <div class="cxreason">💳 <b>${esc(o.payment)}</b><br>Must receive: <b>${taka(o.total)}</b><br>Sent from: <b>${esc(o.payFrom||"-")}</b><br>TrxID: <b>${esc(o.trx||"-")}</b></div>
+    <div style="font-size:11px;color:#888;margin-top:6px">Ordered: ${o.createdAt?new Date(o.createdAt).toLocaleString():"-"}${o.payNote?`<br>Reject reason: ${esc(o.payNote)}`:""}</div>
+    ${st==="pending"?`<div style="display:flex;gap:6px;margin-top:8px"><button class="dbtn ok" data-pc="${esc(o.id)}" type="button">Approve</button><button class="dbtn del" data-pr="${esc(o.id)}" type="button">Reject</button></div>`:""}
+  </div>`}).join(""):`<div class="empty">No payments waiting.</div>`;
+  $("pyList").querySelectorAll("[data-pc]").forEach(b=>b.onclick=async()=>{
+    const o=orders.find(x=>x.id===b.dataset.pc);
+    if(!confirm("Did you receive "+taka(o.total)+" with TrxID "+o.trx+" from "+o.payFrom+"?"))return;
+    const data={payStatus:"confirmed",payAt:Date.now()};
+    try{await updateDoc(doc(db,"orders",o.id),data);Object.assign(o,data);renderAll();toast("Approved ✓ Moved to Orders")}
+    catch(e){toast("Failed")}
+  });
+  $("pyList").querySelectorAll("[data-pr]").forEach(b=>b.onclick=async()=>{
+    const o=orders.find(x=>x.id===b.dataset.pr);
+    const t=prompt("Reason for rejecting this payment:");
+    if(!t||!t.trim())return;
+    const data={payStatus:"rejected",payNote:t.trim(),payAt:Date.now(),status:"cancelled"};
+    try{await updateDoc(doc(db,"orders",o.id),data);Object.assign(o,data);renderAll();toast("Payment rejected")}
+    catch(e){toast("Failed")}
+  });
+}
 /* every 30s: show orders whose wait time has ended */
 setInterval(()=>{
   if(shownOrders().length!==lastShown){renderStats();renderOrders()}
