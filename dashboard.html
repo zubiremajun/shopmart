@@ -642,7 +642,20 @@ function renderCart(){
     <div class="field"><label>Sub Block <b style="color:#d63031">*</b></label><input id="oSub" type="text" autocomplete="off"></div>
     <div class="field"><label>Mobile Number <b style="color:#d63031">*</b></label><input id="oPhone" type="tel" value="${esc(profile.phone||"")}"></div>
     <div class="field"><label>Receiver Mobile Number (optional)</label><input id="oPhone2" type="tel"></div>
-    <p style="font-size:12px;color:#888;margin-bottom:10px">Payment: Cash on Delivery</p>
+    <div class="field" style="margin-bottom:6px"><label>Payment Method <b style="color:#d63031">*</b></label></div>
+    <div class="paym" id="payBtns">
+    <button type="button" data-m="COD" class="on"><span class="ci">💵</span>Cash on Delivery</button>
+    <button type="button" data-m="bKash"><img src="https://i.postimg.cc/QxNjqSxw/file-000000001fc482118ed200293aca0ce0.png" alt="">bKash</button>
+    <button type="button" data-m="Nagad"><img src="https://i.postimg.cc/R0tm0DX3/file-000000000ec88211b25b306bb2cc8bda.png" alt="">Nagad</button>
+    <button type="button" data-m="Rocket"><img src="https://i.postimg.cc/GmHrW2Df/file-00000000ba2c821191e2bfd4b11c5343.png" alt="">Rocket</button>
+    </div>
+    <input type="hidden" id="oPay" value="COD">
+    <div id="payBox" class="payinfo hidden">
+     <div class="payamt">Please <b>Send Money</b> exactly <b style="font-size:18px;color:#d63b00">${taka(total)}</b> to this <b id="payName">bKash</b> number:</div>
+    <div class="paynum"><b>01821039596</b><button type="button" id="payCopy" class="copy">COPY</button></div>
+    <div class="field"><label>Number you sent from <b style="color:#d63031">*</b></label><input id="oFrom" type="tel"></div>
+    <div class="field" style="margin-bottom:0"><label>Transaction ID (TrxID) <b style="color:#d63031">*</b></label><input id="oTrx" type="text" autocomplete="off"></div>
+    </div>
     <div id="ckMsg"></div>
     <button class="primary" id="placeBtn" type="button">PLACE ORDER</button>`;
     $("cartBox").querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{const c=cart.find(x=>x.id===b.dataset.m);c.qty--;if(c.qty<1)cart=cart.filter(x=>x!==c);saveCart();renderCart()});
@@ -650,8 +663,8 @@ function renderCart(){
     $("cartBox").querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{cart=cart.filter(x=>x.id!==b.dataset.d);saveCart();renderCart()});
       $("placeBtn").onclick=async()=>{
     const division=$("oDiv").value.trim(),camp=$("oCamp").value.trim(),
-          block=$("oBlock").value.trim(),subBlock=$("oSub").value.trim(),
-          phone=$("oPhone").value.trim(),phone2=$("oPhone2").value.trim();
+    block=$("oBlock").value.trim(),subBlock=$("oSub").value.trim(),
+    phone=$("oPhone").value.trim(),phone2=$("oPhone2").value.trim();
     const ck=$("ckMsg");
     if(!division||!camp||!block||!subBlock){ck.innerHTML=`<div class="msg error">Please fill all fields marked with *</div>`;return}
     if(phone.length<8){ck.innerHTML=`<div class="msg error">Enter your mobile number.</div>`;return}
