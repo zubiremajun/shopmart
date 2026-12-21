@@ -454,7 +454,7 @@ function renderActive(){
   $("aList").innerHTML=list.length?list.map(a=>{
     const n=products.filter(p=>p.sellerId===a.id).length;
     return `<div class="ord">
-    <div class="h"><span><span class="badge b-${a.status==="blocked"?"blocked":"approved"}">${a.status==="blocked"?"blocked":"active"}</span></span><span>📦 ${n} products</span></div>
+    <div class="h"><span><span class="badge b-${a.status==="blocked"?"blocked":"approved"}">${a.status==="blocked"?"blocked":"active"}</span></span><span>📦 ${n} products</span></div>${a.sellerCode?`<div>🆔 <b>Profile ID: ${esc(a.sellerCode)}</b></div>`:`<div style="margin:4px 0"><button class="dbtn ok" data-gc="${esc(a.id)}" type="button">Generate Profile ID</button></div>`}
     <div><b>🏪 ${esc(a.shopName)}</b></div>
     <div>👤 ${esc(a.name||"")} • ${esc(a.email||"")}</div>
     <div>📞 <a href="tel:${esc(a.phone||"")}" style="color:#2556c4;font-weight:bold">${esc(a.phone||"")}</a> (tap to call)</div>
