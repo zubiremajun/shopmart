@@ -570,7 +570,7 @@ function renderReview(){
   });
   $("rList").querySelectorAll("[data-rap]").forEach(b=>b.onclick=async()=>{
     try{await updateDoc(doc(db,"sellerApplications",b.dataset.rap),{status:"approved",reviewedAt:Date.now()});
-      apps.find(a=>a.id===b.dataset.rap).status="approved";renderAll();toast("Approved ✓")}
+     {const ap=apps.find(a=>a.id===b.dataset.rap);ap.status="approved";await ensureCode(ap);}renderAll();toast("Approved ✓")}
     catch(e){toast("Failed")}
   });
   $("rList").querySelectorAll("[data-rdel]").forEach(b=>b.onclick=async()=>{
