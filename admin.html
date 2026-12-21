@@ -341,6 +341,7 @@ function renderPayments(){
     <div class="cxreason">💳 <b>${esc(o.payment)}</b><br>Must receive: <b>${taka(o.total)}</b><br>Sent from: <b>${esc(o.payFrom||"-")}</b><br>TrxID: <b>${esc(o.trx||"-")}</b></div>
     <div style="font-size:11px;color:#888;margin-top:6px">Ordered: ${o.createdAt?new Date(o.createdAt).toLocaleString():"-"}${o.payNote?`<br>Reject reason: ${esc(o.payNote)}`:""}</div>
     ${st==="pending"?`<div style="display:flex;gap:6px;margin-top:8px"><button class="dbtn ok" data-pc="${esc(o.id)}" type="button">Approve</button><button class="dbtn del" data-pr="${esc(o.id)}" type="button">Reject</button></div>`:""}
+    ${st==="rejected"?`<div style="margin-top:8px"><button class="dbtn del" data-pd="${esc(o.id)}" type="button">🗑 Delete</button></div>`:""}
   </div>`}).join(""):`<div class="empty">No payments waiting.</div>`;
   $("pyList").querySelectorAll("[data-pc]").forEach(b=>b.onclick=async()=>{
     const o=orders.find(x=>x.id===b.dataset.pc);
@@ -356,6 +357,14 @@ function renderPayments(){
     const data={payStatus:"rejected",payNote:t.trim(),payAt:Date.now(),status:"cancelled"};
     try{await updateDoc(doc(db,"orders",o.id),data);Object.assign(o,data);renderAll();toast("Payment rejected")}
     catch(e){toast("Failed")}
+  });
+    $("pyList").querySelectorAll("[data-pd]").forEach(b=>b.onclick=async()=>{
+    if(!confirm("Delete this order permanently from the database? This cannot be undone."))return;
+    try{
+      await deleteDoc(doc(db,"orders",b.dataset.pd));
+      orders=orders.filter(o=>o.id!==b.dataset.pd);
+      renderAll();toast("Deleted ✓");
+    }catch(e){toast("Failed")}
   });
 }
 /* every 30s: show orders whose wait time has ended */
