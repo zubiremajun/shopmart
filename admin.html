@@ -406,7 +406,7 @@ function renderSellers(){
   });
   const setSt=async(id,st)=>{
     try{await updateDoc(doc(db,"sellerApplications",id),{status:st,reviewedAt:Date.now()});
-      apps.find(a=>a.id===id).status=st;renderAll();toast(st==="approved"?"Approved ✓":"Updated ✓")}
+     apps.find(a=>a.id===id).status=st;if(st==="approved")await ensureCode(apps.find(a=>a.id===id));renderAll();toast(st==="approved"?"Approved ✓":"Updated ✓")}
     catch(e){toast("Failed")}
   };
   $("sList").querySelectorAll("[data-ap]").forEach(b=>b.onclick=()=>setSt(b.dataset.ap,"approved"));
