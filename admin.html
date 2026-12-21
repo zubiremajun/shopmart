@@ -177,6 +177,17 @@ async function loadAll(){
     apps=[];as.forEach(d=>apps.push({id:d.id,...d.data()}));
     apps.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
   }catch(e){console.error(e);fail("Could not load data. Check Firestore rules.")}
+    /* security clean */
+  const okImg=s=>typeof s==="string"&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(s)?s:"";
+  products.forEach(p=>p.img=okImg(p.img));
+  orders.forEach(o=>{
+    o.items=(Array.isArray(o.items)?o.items:[]).filter(Boolean);
+    o.items.forEach(i=>i.qty=Number(i.qty)||0);
+  });
+  apps.forEach(a=>{
+    for(const k in a.documents||{})a.documents[k]=okImg(a.documents[k]);
+    a.docs=Array.isArray(a.docs)?a.docs.map(okImg).filter(Boolean):[];
+  });
   renderAll();
 }
 function renderAll(){renderStats();renderProducts();renderOrders();renderUsers();renderSellers();renderReview();renderActive();renderCancelled();renderPayments()}
