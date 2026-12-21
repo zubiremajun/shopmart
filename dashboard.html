@@ -990,8 +990,7 @@ $("sellForm").addEventListener("submit",async e=>{
       title,category:$("sCat").value,price,oldPrice:old>price?old:0,desc:$("sDesc").value.trim(),
       img,imgs,offerPrice,offerEnd,hash:fp.bits,sellerId:user.uid,sellerName:profile.fullName||user.displayName||"Seller",createdAt:Date.now()
     };
-    const ref=await addDoc(collection(db,"products"),data);
-    const p={id:ref.id,...data};
+    const p=await saveProduct(data);
     products=products.filter(x=>!x.demo);products.unshift(p);byId={};products.forEach(x=>byId[x.id]=x);
     $("sellForm").reset();$("offerBox").classList.add("hidden");$("offerBtn").textContent="🔥 ADD OFFER";applyOffers();renderHome();
     show("home");toast("Product published ✓");
