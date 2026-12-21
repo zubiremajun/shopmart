@@ -380,7 +380,7 @@ function pcard(p,extra=""){
   return `<div class="pcard${p.stopped?" stp":""}" data-id="${esc(p.id)}">
   <div class="pimg">${img}</div>
   ${off?`<span class="off">-${off}%</span>`:""}${extra}${p.stopped?`<span class="ban">🚫 BANNED</span>`:""}
-  <div class="pinfo"><div class="pname">${esc(p.title)}</div>${p.stopped?`<button type="button" class="whyb">❓ See reason</button>`:""}
+  <div class="pinfo"><div class="pname">${esc(p.title)}</div>${p.productId?`<div class="pid">ID: ${esc(p.productId)}</div>`:""}${p.stopped?`<button type="button" class="whyb">❓ See reason</button>`:""}
   <div class="pprice"><b>${taka(p.price)}</b>${off?`<s>${taka(p.oldPrice)}</s>`:""}</div>${p.offerOn?`<span class="cdtag">⏱ <span class="cd" data-end="${p.offerEnd}">${fmtLeft(p.offerEnd-Date.now())}</span></span>`:""}</div></div>`;
 }
 document.addEventListener("click",e=>{
