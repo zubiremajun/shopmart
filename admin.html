@@ -413,6 +413,35 @@ function renderSellers(){
   $("sList").querySelectorAll("[data-rj]").forEach(b=>b.onclick=()=>{if(confirm("Reject / revoke this seller?"))setSt(b.dataset.rj,"rejected")});
 }
 $("sf").onchange=renderSellers;
+  /* 11-digit seller ID */
+function rand11(){
+  const a=new Uint32Array(3);crypto.getRandomValues(a);
+  let s=String(1+a[0]%9);
+  s+=String(a[1]%100000).padStart(5,"0");
+  s+=String(a[2]%100000).padStart(5,"0");
+  return s;
+}
+async function ensureCode(a){
+  if(a.sellerCode)return a.sellerCode;
+  for(let i=0;i<10;i++){
+    const c=rand11();
+    try{
+      const ex=await getDoc(doc(db,"sellerCodes",c));
+      if(ex.exists())continue;
+      await setDoc(doc(db,"sellerCodes",c),{uid:a.id,at:Date.now()});
+      await updateDoc(doc(db,"sellerApplications",a.id),{sellerCode:c});
+      a.sellerCode=c;return c;
+    }catch(e){console.error(e)}
+  }
+  return "";
+}
+document.addEventListener("click",async e=>{
+  const b=e.target.closest("[data-gc]");if(!b)return;
+  const a=apps.find(x=>x.id===b.dataset.gc);if(!a)return;
+  b.disabled=true;b.textContent="Please wait...";
+  const c=await ensureCode(a);
+  renderAll();toast(c?"Profile ID created ✓":"Failed");
+});
 
 /* active sellers: warning / block / delete */
 function renderActive(){
