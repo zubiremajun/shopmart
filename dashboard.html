@@ -946,7 +946,26 @@ $("mMine").onclick=async()=>{
   if(sellerStatus==="blocked")$("sGrid").insertAdjacentHTML("afterbegin",`<div class="msg error" style="grid-column:1/3;margin:0"><b>🚫 Selling is blocked</b><br>${esc(sellerBlock||"Contact admin.")}</div>`);
 };
 
-/* ---------------- sell ---------------- */
+/* ---------------- 17 digit product ID ---------------- */
+function makeProductId(){
+  const r=crypto.getRandomValues(new Uint32Array(1))[0]%10000;
+  return String(Date.now())+String(r).padStart(4,"0");
+}
+async function saveProduct(data){
+  for(let i=0;i<5;i++){
+    const pid=makeProductId();
+    const ref=doc(db,"products",pid);
+    const saved=await runTransaction(db,async t=>{
+      const s=await t.get(ref);
+      if(s.exists())return false;
+      t.set(ref,{...data,productId:pid});
+      return true;
+    });
+    if(saved)return {id:pid,...data,productId:pid};
+  }
+  throw new Error("Could not create a unique Product ID");
+}
+  /* ---------------- sell ---------------- */
 $("sellForm").addEventListener("submit",async e=>{
   e.preventDefault();
   const title=$("sTitle2").value.trim(),price=Number($("sPrice").value),old=Number($("sOld").value)||0;
