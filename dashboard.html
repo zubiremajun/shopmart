@@ -301,7 +301,7 @@ nav .badge{position:absolute;top:2px;left:55%;background:#ef4b0a;color:#fff;font
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
-import { getFirestore, doc, getDoc, collection, getDocs, addDoc, query, orderBy, limit, where, setDoc  }
+import { getFirestore, doc, getDoc, collection, getDocs, addDoc, query, orderBy, limit, where, setDoc,runTransaction }
 from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
 
 const firebaseConfig = {
