@@ -453,6 +453,13 @@ async function loadProducts(){
     notice("Could not load products. Check your Firestore rules.");
   }
     products=real.length?real:DEMO;
+    /* security clean */
+  const okImg=s=>typeof s==="string"&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(s)?s:"";
+  products.forEach(p=>{
+    p.img=okImg(p.img);
+    p.imgs=Array.isArray(p.imgs)?p.imgs.map(okImg).filter(Boolean):[];
+    for(const k of ["price","oldPrice","offerPrice","offerEnd"])p[k]=Number(p[k])||0;
+  });
   applyOffers();
   window.allProducts=products;
   products=products.filter(p=>!p.stopped);
