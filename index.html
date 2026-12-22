@@ -983,6 +983,17 @@ const email=$("forgotEmail").value.trim().toLowerCase();
 if(!isValidEmail(email)){ notify("Invalid email address."); return; }
 
 loading(button,true,"SEND RESET LINK");
+pending={name:"User",email:email,mode:"reset"};
+try{
+await sendOtpEmail();
+openOtp();
+}catch(error){
+pending=null;
+notify(error.message);
+}finally{
+loading(button,false,"SEND RESET LINK");
+}
+return;
 
 try{
 await sendPasswordResetEmail(auth,email);
