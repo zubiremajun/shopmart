@@ -1071,6 +1071,53 @@ notify(errorMessage(error));
 loading(button,false,"LOG OUT");
 }
 };
+/* ===== SERVER OTP (Google Apps Script) ===== */
+const OTP_URL="https://script.google.com/macros/s/AKfycbzOqi80wrBiqz_XYFabEi2-1S8kIXFGn6tJ9sZINTw4qmEM8uUW1aMA38NXjw5nICp_/exec";
+
+async function otpCall(payload){
+  const ctrl=new AbortController();
+  const t=setTimeout(()=>ctrl.abort(),20000);
+  try{
+    const res=await fetch(OTP_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(payload),signal:ctrl.signal});
+    return await res.json();
+  }catch(err){
+    if(err&&err.name==="AbortError")throw new Error("Network is slow. Please try again.");
+    throw new Error("No internet connection. Please try again.");
+  }finally{clearTimeout(t)}
+}
+
+async function sendOtpServer(){
+  const r=await otpCall({action:"send",email:pending.email,name:pending.name});
+  if(!r.ok)throw new Error(r.message||"Could not send the code.");
+  otpCode="server";
+  otpTries=0;
+  otpExpiresAt=Date.now()+OTP_SECONDS*1000;
+  startTimer();
+}
+
+$("otpContinue").onclick=async()=>{
+  clearOtpMsg();
+  if(!pending)return;
+  const entered=$("otpInput").value.trim();
+  if(entered.length!==6){otpMsg("Enter the 6-digit code.");return}
+  if(!otpCode||Date.now()>otpExpiresAt){expireOtp();otpMsg("Code expired. Request a new one.");return}
+  const btn=$("otpContinue");
+  btn.disabled=true;btn.textContent="Please wait...";
+  let r;
+  try{
+    r=await otpCall({action:"verify",email:pending.email,otp:entered});
+  }catch(err){
+    otpMsg(err.message);btn.disabled=false;btn.textContent="CONTINUE";return;
+  }
+  btn.textContent="CONTINUE";
+  if(!r.ok){
+    btn.disabled=false;
+    if(/expired|many/i.test(r.message||""))expireOtp();
+    otpMsg(r.message||"Wrong code.");
+    return;
+  }
+  await createAccount();
+};
 
 </script>
 
