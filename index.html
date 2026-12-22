@@ -1116,7 +1116,7 @@ $("otpContinue").onclick=async()=>{
   btn.disabled=true;btn.textContent="Please wait...";
   let r;
   try{
-    r=await otpCall({action:"verify",email:pending.email,otp:entered});
+ r=await otpCall({action:(pending.mode==="reset"?"reset":"verify"),email:pending.email,otp:entered});
   }catch(err){
     otpMsg(err.message);btn.disabled=false;btn.textContent="CONTINUE";return;
   }
@@ -1127,7 +1127,13 @@ $("otpContinue").onclick=async()=>{
     otpMsg(r.message||"Wrong code.");
     return;
   }
-  await createAccount();
+if(pending.mode==="reset"){
+closeOtp();
+showView("login");
+notify("OTP verified. We have sent a password reset link to your Gmail. Open the link, set a new password, then login with your new password.","success");
+return;
+}
+await createAccount();
 };
 
 </script>
