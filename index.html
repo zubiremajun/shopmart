@@ -689,6 +689,7 @@ return String(100000+(n[0]%900000));
 }
 
 async function sendOtpEmail(){
+return sendOtpServer();
 if(!emailjsReady())
 throw new Error("Email service is not set up yet. Add your EmailJS keys in the code.");
 
