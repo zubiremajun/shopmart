@@ -880,62 +880,21 @@ loading(button,false,"CONFIRM & SEND CODE");
 });
 
 async function createAccount(){
-if(!pending) return;
-
-const btn=$("otpContinue");
-btn.disabled=true;
-btn.textContent="Please wait...";
-registering=true;
-
-const data=pending;
-let user=null;
-
-try{
-const result=await createUserWithEmailAndPassword(auth,data.email,data.password);
-user=result.user;
-
-await updateProfile(user,{displayName:data.name});
-
-await setDoc(doc(database,"users",user.uid),{
-uid:user.uid,
-fullName:data.name,
-email:data.email,
-phone:data.phone,
-emailVerified:true,
-createdAt:Date.now(),
-accountStatus:"active"
-});
-
-closeOtp();
-$("registerForm").reset();
-registering=false;
-
-// go straight to the dashboard
-location.href="dashboard.html";
-
-}catch(error){
-
-if(user){
-await deleteDoc(doc(database,"users",user.uid)).catch(()=>{});
-await deleteUser(user).catch(()=>{});
-await signOut(auth).catch(()=>{});
-}
-
-registering=false;
-
-if(error?.code==="auth/email-already-in-use"){
-closeOtp();
-showView("register");
-notify(errorMessage(error));
-}else{
-otpMsg(errorMessage(error));
-}
-
-}finally{
-registering=false;
-btn.textContent="CONTINUE";
-if(otpCode&&Date.now()<otpExpiresAt) btn.disabled=false;
-}
+  const data=pending;
+  registering=true;
+  try{
+    const {user}=await signInWithEmailAndPassword(auth,data.email,data.password);
+    await setDoc(doc(database,"users",user.uid),{
+      uid:user.uid,fullName:data.name,email:data.email,phone:data.phone,
+      emailVerified:true,createdAt:Date.now(),accountStatus:"active"
+    }).catch(console.error);
+    closeOtp();
+    location.href="dashboard.html";
+  }catch(error){
+    closeOtp();
+    showView("login");
+    notify(errorMessage(error));
+  }finally{ registering=false; }
 }
 
 
