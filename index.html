@@ -1116,7 +1116,7 @@ $("otpContinue").onclick=async()=>{
   btn.disabled=true;btn.textContent="Please wait...";
   let r;
   try{
- r=await otpCall({action:(pending.mode==="reset"?"reset":"verify"),email:pending.email,otp:entered});
+  r=await otpCall({action:(pending.mode==="reset"?"reset":"verify"),email:pending.email,otp:entered,name:pending.name,password:pending.password});
   }catch(err){
     otpMsg(err.message);btn.disabled=false;btn.textContent="CONTINUE";return;
   }
