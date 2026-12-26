@@ -581,7 +581,62 @@ function openDocs(id){
   });
 }
 
-
+/* advertisement */
+let ads=[];
+const isUrl=u=>/^https?:\/\/\S+$/i.test(u);
+const fixUrl=u=>u.trim().replace(/^https:\/\/github\.com\/([^\/]+)\/([^\/]+)\/blob\/(.+)$/,"https://raw.githubusercontent.com/$1/$2/$3");
+function adType(u){
+  if(/(youtu\.be\/|youtube\.com\/(watch|shorts|embed))/i.test(u))return "youtube";
+  if(/\.(mp4|webm|ogg|mov)(\?|#|$)/i.test(u))return "video";
+  if(/\.(png|jpe?g|gif|webp|svg)(\?|#|$)/i.test(u))return "image";
+  return "link";
+}
+function media(u){
+  const t=adType(u),s="width:100%;border-radius:10px;margin-bottom:8px";
+  if(t==="image")return `<img src="${esc(u)}" style="${s}">`;
+  if(t==="video")return `<video src="${esc(u)}" style="${s}" controls muted playsinline></video>`;
+  if(t==="youtube"){
+    const m=u.match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/);
+    if(m)return `<iframe src="https://www.youtube.com/embed/${m[1]}" style="${s};aspect-ratio:16/9;border:0" allowfullscreen></iframe>`;
+  }
+  return `<a href="${esc(u)}" target="_blank" rel="noopener" style="display:block;margin-bottom:8px;overflow-wrap:anywhere">🔗 ${esc(u)}</a>`;
+}
+$("adUrl").oninput=()=>{const u=fixUrl($("adUrl").value);$("adPrev").innerHTML=isUrl(u)?media(u):""};
+async function loadAds(){
+  try{
+    const s=await getDocs(collection(db,"ads"));
+    ads=[];s.forEach(d=>ads.push({id:d.id,...d.data()}));
+    ads.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+    $("adList").innerHTML=ads.length?ads.map(a=>`<div class="ord">${media(a.url)}
+      <b>${esc(a.title)}</b><div>${esc(a.text)}</div>
+      <div style="color:#888;font-size:11px">${a.active?"🟢 Showing":"⚪ Hidden"}</div>
+      <button type="button" class="dbtn edit" data-adt="${esc(a.id)}">${a.active?"Hide":"Show"}</button>
+      <button type="button" class="dbtn del" data-add="${esc(a.id)}">Delete</button></div>`).join(""):`<div class="empty">No advertisements.</div>`;
+  }catch(e){console.error(e);toast("Could not load ads")}
+}
+$("adList").onclick=async e=>{
+  const t=e.target.dataset.adt,d=e.target.dataset.add;
+  try{
+    if(t)await updateDoc(doc(db,"ads",t),{active:!ads.find(a=>a.id===t).active});
+    else if(d&&confirm("Delete this advertisement?"))await deleteDoc(doc(db,"ads",d));
+    else return;
+    toast("Done ✓");loadAds();
+  }catch(err){console.error(err);toast("Failed")}
+};
+$("adBtn").onclick=()=>{$("adView").classList.toggle("hidden");loadAds()};
+$("adSave").onclick=async()=>{
+  const url=fixUrl($("adUrl").value),title=$("adTitle").value.trim();
+  const go=$("adGo").value.trim();
+  if(!isUrl(url)||!title||(go&&!isUrl(go))){toast("Enter valid link and offer title");return}
+  $("adSave").disabled=true;
+  try{
+    await setDoc(doc(collection(db,"ads")),{url,type:adType(url),title,text:$("adText").value.trim(),button:$("adBtnText").value.trim()||"Shop Now",link:go||url,active:true,createdAt:Date.now()});
+    ["adUrl","adTitle","adText","adBtnText","adGo"].forEach(i=>$(i).value="");
+    $("adPrev").innerHTML="";toast("Advertisement added ✓");loadAds();
+  }catch(e){console.error(e);toast("Failed")}
+  $("adSave").disabled=false;
+};
+  
 /* apply review: rejected applications only */
 function renderReview(){
   const list=apps.filter(a=>a.status==="rejected");
