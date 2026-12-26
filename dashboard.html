@@ -1586,7 +1586,114 @@ renderMsgs = function(snap){
   updateTicks();
   if(added) box.scrollTop = box.scrollHeight;
 };
-</script>
+    /* ---------- WhatsApp style mic button and recording panel ---------- */
+document.head.insertAdjacentHTML("beforeend", `<style>
+#recPanel{background:#fff;border-radius:20px 20px 0 0;box-shadow:0 -4px 16px #0000001a;padding:14px 16px}
+.rtop{display:flex;align-items:center;gap:14px}
+#rTime{font-size:18px;min-width:44px}
+#rWave{flex:1;display:flex;justify-content:flex-end;align-items:center;gap:2px;height:36px;overflow:hidden}
+#rWave b{width:3px;flex-shrink:0;background:#777;border-radius:2px}
+.rbot{display:flex;align-items:center;gap:12px;margin-top:12px}
+.rbot button{height:50px;border:0;border-radius:25px;font-size:20px}
+#rDel{width:50px;background:#ffeaea}
+#rPause{flex:1;background:#f0f1f4;font-size:15px;font-weight:bold}
+#rSend{width:50px;background:#21c063;color:#fff}
+</style>`);
+
+let starting = false;
+
+const oldOpenChat = openChat;
+openChat = function(info, product){
+  oldOpenChat(info, product);
+  const input = $("cText"), send = $("cSend"), mic = $("cMic");
+  const sync = () => {
+    const typing = input.value.trim() !== "";
+    send.classList.toggle("hidden", !typing);
+    mic.classList.toggle("hidden", typing);
+  };
+  const go = () => { sendText().finally(sync); sync(); };
+  input.oninput = sync;
+  input.onkeydown = e => { if(e.key === "Enter") go(); };
+  send.onpointerdown = e => e.preventDefault();
+  send.onclick = go;
+  mic.onclick = () => startRec();
+  sync();
+};
+
+startRec = async function(){
+  if(rec || starting || !open) return;
+  starting = true;
+  const chat = open;
+  let stream;
+  try{ stream = await navigator.mediaDevices.getUserMedia({audio:true}); }
+  catch(e){ starting = false; alert("Please allow microphone access."); return; }
+  starting = false;
+  if(open !== chat){ stream.getTracks().forEach(t => t.stop()); return; }
+
+  const r = new MediaRecorder(stream, {audioBitsPerSecond:24000}), parts = [];
+  const ctx = new AudioContext(), meter = ctx.createAnalyser();
+  meter.fftSize = 256;
+  ctx.createMediaStreamSource(stream).connect(meter);
+  const samples = new Uint8Array(meter.fftSize);
+
+  const panel = document.createElement("div");
+  panel.id = "recPanel";
+  panel.innerHTML = `<div class="rtop"><span id="rTime">0:00</span><div id="rWave"></div></div>
+    <div class="rbot"><button type="button" id="rDel">🗑️</button>
+    <button type="button" id="rPause">⏸ Pause</button>
+    <button type="button" id="rSend">➤</button></div>`;
+  document.querySelector("#chatScr .cbar").classList.add("hidden");
+  $("chatScr").appendChild(panel);
+  $("cMsgs").scrollTop = $("cMsgs").scrollHeight;
+
+  r.ondataavailable = e => parts.push(e.data);
+  r.onstop = () => {
+    stream.getTracks().forEach(t => t.stop());
+    ctx.close();
+    if(!r.keep) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if(reader.result.length > 700000){ alert("Voice message is too long. Please record a shorter one."); return; }
+      send(chat, {type:"voice", audio:reader.result});
+    };
+    reader.readAsDataURL(new Blob(parts, {type:r.mimeType}));
+  };
+  rec = r; r.start();
+
+  let ms = 0, last = Date.now();
+  recTimer = setInterval(() => {
+    const now = Date.now();
+    if(r.state === "recording"){
+      ms += now - last;
+      meter.getByteTimeDomainData(samples);
+      const loud = samples.reduce((max, v) => Math.max(max, Math.abs(v - 128)), 0);
+      const bar = document.createElement("b");
+      bar.style.height = Math.min(36, 3 + loud * 0.7) + "px";
+      $("rWave").appendChild(bar);
+      if($("rWave").children.length > 60) $("rWave").firstChild.remove();
+      $("rTime").textContent = mmss(ms / 1000);
+    }
+    last = now;
+    if(ms >= 60000) stopRec(true);
+  }, 100);
+
+  $("rDel").onclick = () => stopRec(false);
+  $("rSend").onclick = () => stopRec(true);
+  $("rPause").onclick = () => {
+    if(r.state === "recording"){ r.pause(); $("rPause").textContent = "🎤 Resume"; }
+    else{ r.resume(); $("rPause").textContent = "⏸ Pause"; }
+  };
+};
+
+stopRec = function(keep){
+  if(!rec) return;
+  clearInterval(recTimer);
+  rec.keep = keep; rec.stop(); rec = null;
+  if($("recPanel")) $("recPanel").remove();
+  document.querySelector("#chatScr .cbar")?.classList.remove("hidden");
+};
+
+ </script>
 <!-- ================= SHOPMART CHAT (end) ================= -->
 </body>
 </html>
