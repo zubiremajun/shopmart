@@ -1140,5 +1140,299 @@ onAuthStateChanged(auth,async u=>{
 });
 setTimeout(()=>$("splash").classList.add("hidden"),8000);
 </script>
+  <!-- ================= SHOPMART CHAT (start) ================= -->
+<style>
+.chatbtn{width:100%;height:46px;margin-top:10px;border:2px solid #168348;border-radius:10px;background:#effaf3;color:#168348;font-weight:bold}
+#chatScr{position:fixed;inset:0;z-index:80;background:#efeae2;display:flex;flex-direction:column;max-width:480px;margin:0 auto}
+.chead{display:flex;align-items:center;gap:10px;padding:10px 12px;background:linear-gradient(135deg,#ff9b20,#ef4b0a);color:#fff}
+.chead button{border:0;background:none;color:#fff;font-size:24px}
+.chead small{display:block;font-size:11px}
+#cMsgs{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:7px}
+.bub{max-width:80%;align-self:flex-start;background:#fff;border-radius:12px;padding:8px 10px;font-size:14px;overflow-wrap:anywhere;white-space:pre-wrap}
+.bub.me{align-self:flex-end;background:#d9fdd3}
+.bub time{display:block;text-align:right;font-size:10px;color:#888;margin-top:3px}
+.bub audio{width:220px;max-width:100%}
+.pbox{display:flex;gap:8px;align-items:center;white-space:normal;cursor:pointer}
+.pbox img,.pbox i{width:54px;height:54px;border-radius:8px;object-fit:cover;font-style:normal;font-size:30px;display:flex;align-items:center;justify-content:center;background:#fff3e6;flex-shrink:0}
+.pbox b{color:#f47716;display:block}
+.pbox small{display:block;color:#777;font-size:10px}
+#cPend{background:#fff;border-left:4px solid #f47716;padding:8px 10px}
+.cbar{display:flex;gap:8px;padding:8px;background:#f4f5f8;align-items:center}
+.cbar input{flex:1;min-width:0;height:44px;border:1px solid #ddd;border-radius:22px;padding:0 14px;outline:none}
+.cbar button{width:44px;height:44px;border:0;border-radius:50%;background:#f47716;color:#fff;font-size:18px;flex-shrink:0}
+#cRec{flex:1;color:#d63031;font-weight:bold}
+.chrow{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #eee;cursor:pointer}
+.chrow .avatar{width:46px;height:46px;font-size:20px;background:#fff3e6;flex-shrink:0}
+.chrow div.m{flex:1;min-width:0;font-size:12px;color:#777}
+.chrow b{display:block;font-size:14px;color:#222}
+.chrow .new{background:#168348;color:#fff;border-radius:10px;padding:2px 8px;font-size:11px}
+</style>
+  <script type="module">
+import { getApp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, collection, query, where, orderBy, limitToLast, onSnapshot, writeBatch }
+from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const okImg = s => /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(s || "") ? s : "";
+const okAudio = s => /^data:audio\/[a-z0-9.+-]+(;codecs=[a-z0-9.,]+)?;base64,[A-Za-z0-9+\/=]+$/i.test(s || "");
+const time = t => new Date(t).toLocaleString("en-US", {day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});
+
+let auth, db, me = null, myName = "", lastProduct = "";
+let chats = {}, open = null, stopMsgs = null, rec = null, recTimer = null;
+const products = {}, codes = {};
+
+/* wait until the main code starts Firebase */
+function start(){
+  try{ const app = getApp(); auth = getAuth(app); db = getFirestore(app); }
+  catch(e){ setTimeout(start, 200); return; }
+  let stops = [];
+  onAuthStateChanged(auth, async u => {
+    stops.forEach(f => f()); stops = []; chats = {}; me = u;
+    if(!u) return;
+    for(const field of ["buyerId","sellerId"]){
+      stops.push(onSnapshot(query(collection(db,"chats"), where(field,"==",u.uid)), snap => {
+        snap.forEach(d => chats[d.id] = {id:d.id, ...d.data()});
+        renderList(); markRead();
+      }, err => console.error(err)));
+    }
+    try{ const s = await getDoc(doc(db,"users",u.uid)); myName = (s.data()||{}).fullName || u.displayName || "Customer"; }
+    catch(e){ myName = u.displayName || "Customer"; }
+    /* publish the seller's Profile ID for customers */
+    try{
+      const s = await getDoc(doc(db,"sellerApplications",u.uid)), d = s.data() || {};
+      if(d.sellerCode) await setDoc(doc(db,"sellerCards",u.uid), {code:d.sellerCode});
+    }catch(e){ console.error(e); }
+  });
+}
+start();
+
+async function getProduct(id){
+  if(!(id in products)){
+    try{ const s = await getDoc(doc(db,"products",id)); products[id] = s.exists() ? s.data() : null; }
+    catch(e){ return null; }
+  }
+  return products[id];
+}
+async function sellerCode(uid){
+  if(!codes[uid]){
+    try{ const s = await getDoc(doc(db,"sellerCards",uid)); codes[uid] = s.exists() ? String(s.data().code) : ""; }
+    catch(e){ return ""; }
+  }
+  return codes[uid];
+}
+function priceOf(p){
+  const offer = p.offerPrice && p.offerEnd > Date.now();
+  return Number(offer ? p.offerPrice : p.price) || 0;
+}
+
+/* ---------- message button on product page ---------- */
+document.addEventListener("click", e => {
+  const c = e.target.closest(".pcard");
+  if(c) lastProduct = c.dataset.id;
+}, true);
+
+new MutationObserver(() => {
+  const buy = $("buyN");
+  if(!buy || $("chatSeller")) return;
+  const b = document.createElement("button");
+  b.id = "chatSeller"; b.type = "button"; b.className = "chatbtn";
+  b.textContent = "💬 MESSAGE / VOICE TO SELLER";
+  const id = lastProduct;
+  b.onclick = async () => {
+    const p = await getProduct(id);
+    if(!me || !p || !p.sellerId){ alert("Chat is not available for this product."); return; }
+    $("modal").classList.add("hidden");
+    openChat({
+      id: me.uid + "_" + p.sellerId, buyerId: me.uid, sellerId: p.sellerId,
+      sellerName: p.sellerName || "Seller", buyerName: myName
+    }, {id, title: p.title, price: priceOf(p)});
+  };
+  buy.parentElement.before(b);
+}).observe($("sheet"), {childList:true, subtree:true});
+    /* ---------- Messages tab list ---------- */
+const isBuyer = c => c.buyerId === me.uid;
+const unread = c => c.lastFrom !== me.uid && c.lastAt > ((isBuyer(c) ? c.readBuyer : c.readSeller) || 0);
+
+function renderList(){
+  const list = Object.values(chats).sort((a,b) => b.lastAt - a.lastAt);
+  const nav = document.querySelector('nav button[data-go="msg"]');
+  const n = list.filter(unread).length;
+  let badge = $("msgBadge");
+  if(!badge){ badge = document.createElement("span"); badge.id = "msgBadge"; badge.className = "badge"; nav.appendChild(badge); }
+  badge.textContent = n; badge.classList.toggle("hidden", !n);
+  if(!list.length) return;
+  $("v-msg").innerHTML = `<div class="card">` + list.map(c => {
+    const name = (isBuyer(c) ? c.sellerName : c.buyerName) || "User";
+    return `<div class="chrow" data-chat="${esc(c.id)}"><div class="avatar">${esc(name.charAt(0).toUpperCase())}</div>
+      <div class="m"><b>${esc(name)} ${isBuyer(c) ? "🏪" : "👤"}</b>${esc(String(c.lastText||"").slice(0,40))}<br>${time(c.lastAt)}</div>
+      ${unread(c) ? `<span class="new">New</span>` : ""}</div>`;
+  }).join("") + `</div>`;
+}
+$("v-msg").addEventListener("click", e => {
+  const r = e.target.closest(".chrow");
+  if(r) openChat(chats[r.dataset.chat]);
+});
+
+/* ---------- chat screen ---------- */
+function openChat(info, product){
+  closeChat();
+  open = {...info, pending: product || null};
+  const buyer = isBuyer(open);
+  const scr = document.createElement("div");
+  scr.id = "chatScr";
+  scr.innerHTML = `<div class="chead"><button type="button" id="cBack">←</button>
+      <div><b>${esc(buyer ? open.sellerName : open.buyerName)}</b><small id="cSub">${buyer ? "Seller" : "Customer"}</small></div></div>
+    <div id="cMsgs"></div>
+    <div id="cPend" class="hidden"></div>
+    <div class="cbar">
+      <button type="button" id="cCancel" class="hidden">✕</button>
+      <span id="cRec" class="hidden"></span>
+      <input id="cText" maxlength="1000" placeholder="Type a message...">
+      <button type="button" id="cMic">🎤</button>
+      <button type="button" id="cSend">➤</button>
+    </div>`;
+  document.body.appendChild(scr);
+  $("cBack").onclick = closeChat;
+  $("cSend").onclick = () => rec ? stopRec(true) : sendText();
+  $("cText").onkeydown = e => { if(e.key === "Enter") sendText(); };
+  $("cMic").onclick = startRec;
+  $("cCancel").onclick = () => stopRec(false);
+  if(buyer) sellerCode(open.sellerId).then(code => {
+    if(code && $("cSub") && open && open.sellerId === info.sellerId) $("cSub").textContent = "Seller ID: " + code;
+  });
+  if(product){
+    $("cPend").classList.remove("hidden");
+    $("cPend").innerHTML = `<small>This product will be sent with your first message or voice:</small><br><b>${esc(product.title)}</b><br>ID: ${esc(product.id)} • ৳${product.price.toLocaleString("en-US")}`;
+  }
+  stopMsgs = onSnapshot(query(collection(db,"chats",open.id,"messages"), orderBy("at"), limitToLast(100)), renderMsgs,
+    err => { console.error(err); alert("Could not load messages. Check your Firebase Rules."); });
+  markRead();
+}
+function closeChat(){
+  if(rec) stopRec(false);
+  if(stopMsgs){ stopMsgs(); stopMsgs = null; }
+  open = null;
+  if($("chatScr")) $("chatScr").remove();
+}
+document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", closeChat));
+document.addEventListener("click", e => { if(e.target.id === "buyN") closeChat(); });
+
+function markRead(){
+  if(!open) return;
+  const c = chats[open.id];
+  if(!c || !unread(c)) return;
+  const key = isBuyer(c) ? "readBuyer" : "readSeller";
+  c[key] = c.lastAt;
+  setDoc(doc(db,"chats",c.id), {[key]: c.lastAt}, {merge:true}).catch(console.error);
+  renderList();
+}
+
+function renderMsgs(snap){
+  const box = $("cMsgs"); if(!box) return;
+  box.innerHTML = "";
+  snap.forEach(d => {
+    const m = d.data(), el = document.createElement("div");
+    el.className = "bub" + (m.from === me.uid ? " me" : "");
+    const foot = `<time>${time(m.at)}</time>`;
+    if(m.type === "voice" && okAudio(m.audio)){
+      el.innerHTML = `<audio controls src="${m.audio}"></audio>${foot}`;
+    }else if(m.type === "product"){
+      const card = p => {
+        const img = okImg(p.img);
+        el.innerHTML = `<div class="pbox">${img ? `<img src="${img}">` : `<i>🛍️</i>`}<div>${esc(p.title)}<b>৳${priceOf(p).toLocaleString("en-US")}</b><small>ID: ${esc(m.productId)}</small></div></div>${foot}`;
+        el.firstElementChild.onclick = () => {
+          const t = document.createElement("span");
+          t.className = "pcard"; t.dataset.id = m.productId; t.style.display = "none";
+          document.body.appendChild(t); t.click(); t.remove();
+        };
+      };
+      el.innerHTML = `ID: ${esc(m.productId)}${foot}`;
+      getProduct(m.productId).then(p => { if(p){ card(p); box.scrollTop = box.scrollHeight; } });
+    }else{
+      el.innerHTML = esc(m.text) + foot;
+    }
+    box.appendChild(el);
+  });
+  box.scrollTop = box.scrollHeight;
+}
+    /* ---------- sending ---------- */
+async function send(chat, msg){
+  const at = Date.now(), batch = writeBatch(db), p = chat.pending;
+  const last = msg.type === "voice" ? "🎤 Voice message" : msg.text.slice(0,100);
+  const mine = chat.buyerId === me.uid ? "readBuyer" : "readSeller";
+  const data = {lastText:last, lastAt:at + 1, lastFrom:me.uid, [mine]:at + 1};
+  if(p) data.productId = p.id;
+  if(!chats[chat.id]) Object.assign(data, {
+    buyerId:chat.buyerId, sellerId:chat.sellerId,
+    buyerName:chat.buyerName, sellerName:chat.sellerName
+  });
+  batch.set(doc(db,"chats",chat.id), data, {merge:true});
+  const msgs = collection(db,"chats",chat.id,"messages");
+  if(p) batch.set(doc(msgs), {from:me.uid, type:"product", productId:p.id, at});
+  batch.set(doc(msgs), {...msg, from:me.uid, at:at + 1});
+  chat.pending = null;
+  if(open === chat) $("cPend").classList.add("hidden");
+  try{ await batch.commit(); return true; }
+  catch(err){
+    console.error(err);
+    chat.pending = p;
+    if(open === chat && p) $("cPend").classList.remove("hidden");
+    alert("Could not send. Check your internet or Firebase Rules.");
+    return false;
+  }
+}
+async function sendText(){
+  const input = $("cText"), text = input.value.trim();
+  if(!text || !open) return;
+  input.value = "";
+  if(!await send(open, {type:"text", text})) input.value = text;
+}
+
+/* ---------- voice (max 60 seconds) ---------- */
+function recUI(on){
+  if(!$("cText")) return;
+  $("cText").classList.toggle("hidden", on);
+  $("cMic").classList.toggle("hidden", on);
+  $("cRec").classList.toggle("hidden", !on);
+  $("cCancel").classList.toggle("hidden", !on);
+}
+async function startRec(){
+  if(rec) return;
+  const chat = open;
+  let stream;
+  try{ stream = await navigator.mediaDevices.getUserMedia({audio:true}); }
+  catch(e){ alert("Please allow microphone access."); return; }
+  if(open !== chat || rec){ stream.getTracks().forEach(t => t.stop()); return; }
+  const r = new MediaRecorder(stream, {audioBitsPerSecond:24000}), parts = [];
+  r.ondataavailable = e => parts.push(e.data);
+  r.onstop = () => {
+    stream.getTracks().forEach(t => t.stop());
+    if(!r.keep) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if(reader.result.length > 700000){ alert("Voice message is too long. Please record a shorter one."); return; }
+      send(chat, {type:"voice", audio:reader.result});
+    };
+    reader.readAsDataURL(new Blob(parts, {type:r.mimeType}));
+  };
+  rec = r; r.start(); recUI(true);
+  let sec = 0;
+  $("cRec").textContent = "🔴 Recording 0s (tap ➤ to send)";
+  recTimer = setInterval(() => {
+    sec++;
+    $("cRec").textContent = `🔴 Recording ${sec}s (tap ➤ to send)`;
+    if(sec >= 60) stopRec(true);
+  }, 1000);
+}
+function stopRec(keep){
+  if(!rec) return;
+  clearInterval(recTimer);
+  rec.keep = keep; rec.stop(); rec = null;
+  recUI(false);
+}
+</script>
+<!-- ================= SHOPMART CHAT (end) ================= -->
 </body>
 </html>
