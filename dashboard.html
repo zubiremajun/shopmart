@@ -389,24 +389,72 @@ document.addEventListener("click",e=>{
   if(c) openProduct(c.dataset.id);
 });
 
-/* ---------------- home render ---------------- */
 function renderBanner(){
-  const S=[
-    ["linear-gradient(135deg,#6a11cb,#2575fc)","MEGA DEALS","Mega discounts, mega savings","🎁"],
-    ["linear-gradient(135deg,#ff9b20,#ef4b0a)","UP TO 80% OFF","Shop now & save big","🔥"],
-    ["linear-gradient(135deg,#11998e,#38ef7d)","FREE DELIVERY","On your first order","🚚"]
-  ];
-  $("banner").innerHTML=S.map((s,i)=>`<div class="slide ${i?"":"on"}" style="background:${s[0]}">
-    <h2>${s[1]}</h2><p>${s[2]}</p><button type="button" class="shopnow">Shop Now</button><span class="big">${s[3]}</span></div>`).join("")
-    +`<span class="count" id="bcount">1/${S.length}</span>`;
-  let i=0;
-  clearInterval(window._bt);
-  window._bt=setInterval(()=>{
-    const sl=document.querySelectorAll(".slide");if(!sl.length)return;
-    sl[i].classList.remove("on");i=(i+1)%sl.length;sl[i].classList.add("on");
-    $("bcount").textContent=(i+1)+"/"+sl.length;
-  },3500);
-  document.querySelectorAll(".shopnow").forEach(b=>b.onclick=()=>{$("q").value="";runSearch("All Products",products)});
+  if(!$("adCss"))document.head.insertAdjacentHTML("beforeend",`<style id="adCss">
+  .slide{pointer-events:none}.slide.on{pointer-events:auto}
+  .slide.ad{padding:12px 14px;justify-content:flex-end;cursor:pointer}
+  .ad .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .ad .shade{position:absolute;inset:0;background:linear-gradient(transparent 30%,#000b)}
+  .ad h2,.ad p,.ad button{position:relative}
+  .ad h2{font-size:20px}.ad p{margin:3px 0 6px}.ad button{padding:6px 14px}
+  </style>`);
+
+  const isWeb=u=>/^https?:\/\//i.test(u||"");
+  const isFile=u=>/\.(png|jpe?g|gif|webp|svg|mp4|webm|ogg|mov)(\?|#|$)/i.test(u);
+  const shop=()=>{$("q").value="";runSearch("All Products",products)};
+
+  function inner(s){
+    if(!s.url)return `<h2>${s.title}</h2><p>${s.text}</p><button type="button">Shop Now</button><span class="big">${s.emoji}</span>`;
+    const yt=s.url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/))([\w-]{11})/);
+    let bg="";
+    if(yt)bg=`<img class="bg" src="https://img.youtube.com/vi/${yt[1]}/hqdefault.jpg">`;
+    else if(s.type==="video")bg=`<video class="bg" src="${esc(s.url)}" muted loop playsinline></video>`;
+    else if(s.type==="image")bg=`<img class="bg" src="${esc(s.url)}">`;
+    return `${bg}<div class="shade"></div><h2>${yt?"▶ ":""}${esc(s.title)}</h2><p>${esc(s.text)}</p><button type="button">${esc(s.button||"Shop Now")}</button>`;
+  }
+
+  function draw(S){
+    const box=$("banner");
+    box.innerHTML=S.map(s=>`<div class="slide ${s.url?"ad":""}" style="background:${s.bg||"linear-gradient(135deg,#ff9b20,#ef4b0a)"}">${inner(s)}</div>`).join("")
+      +`<span class="count" id="bcount"></span>`;
+    const sl=[...box.querySelectorAll(".slide")];
+    let i=0;
+    const go=n=>{
+      i=(n+sl.length)%sl.length;
+      sl.forEach((el,k)=>{
+        el.classList.toggle("on",k===i);
+        const v=el.querySelector("video");
+        if(v){v.muted=true;k===i?v.play().catch(()=>{}):v.pause()}
+      });
+      $("bcount").textContent=(i+1)+"/"+sl.length;
+    };
+    const auto=()=>{clearInterval(window._bt);window._bt=setInterval(()=>go(i+1),3500)};
+    sl.forEach((el,k)=>el.onclick=()=>{
+      const s=S[k];
+      if(isWeb(s.link)&&!(s.link===s.url&&isFile(s.url)))window.open(s.link,"_blank","noopener");
+      else shop();
+    });
+    let x=0;
+    box.ontouchstart=e=>x=e.touches[0].clientX;
+    box.ontouchend=e=>{
+      const d=e.changedTouches[0].clientX-x;
+      if(Math.abs(d)>40){go(d<0?i+1:i-1);auto()}
+    };
+    go(0);auto();
+  }
+
+  draw([
+    {bg:"linear-gradient(135deg,#6a11cb,#2575fc)",title:"MEGA DEALS",text:"Mega discounts, mega savings",emoji:"🎁"},
+    {bg:"linear-gradient(135deg,#ff9b20,#ef4b0a)",title:"UP TO 80% OFF",text:"Shop now & save big",emoji:"🔥"},
+    {bg:"linear-gradient(135deg,#11998e,#38ef7d)",title:"FREE DELIVERY",text:"On your first order",emoji:"🚚"}
+  ]);
+
+  getDocs(collection(db,"ads")).then(snap=>{
+    const list=[];
+    snap.forEach(d=>{const a=d.data();if(a.active===true&&isWeb(a.url))list.push(a)});
+    list.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+    if(list.length)draw(list);
+  }).catch(console.error);
 }
 function renderCats(){
   $("cats").innerHTML=CATS.map(c=>`<div class="cat" data-cat="${c[0]}"><i>${c[1]}</i>${c[0]}</div>`).join("");
