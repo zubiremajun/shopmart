@@ -1432,6 +1432,160 @@ function stopRec(keep){
   rec.keep = keep; rec.stop(); rec = null;
   recUI(false);
 }
+    /* ---------- WhatsApp style voice and ticks ---------- */
+document.head.insertAdjacentHTML("beforeend", `<style>
+.meta{display:flex;justify-content:flex-end;align-items:center;gap:4px;margin-top:3px}
+.bub .meta time{margin:0}
+.tk{font-size:13px;font-weight:bold;color:#999;letter-spacing:-5px;padding-right:5px}
+.tk.seen{color:#0a9d4a}
+.vn{display:flex;align-items:center;gap:8px;width:235px;max-width:100%;white-space:normal}
+.vn .av{position:relative;width:42px;height:42px;border-radius:50%;background:#f47716;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px;flex-shrink:0}
+.vn .av i{position:absolute;right:-4px;bottom:-3px;font-style:normal;font-size:11px;background:#999;border-radius:50%;width:18px;height:18px;display:flex;align-items:center;justify-content:center}
+.vn .av i.heard{background:#0a9d4a}
+.vn button{border:0;background:none;font-size:22px;color:#555;width:26px;flex-shrink:0;padding:0}
+.vn .mid{flex:1;min-width:0}
+.vn .wave{display:flex;align-items:center;gap:2px;height:28px;cursor:pointer}
+.vn .wave b{flex:1;background:#b5bbb8;border-radius:2px}
+.vn .wave b.on{background:#0a9d4a}
+.vn small{font-size:10px;color:#777}
+</style>`);
+
+let playing = null;
+const sent = {};
+const mmss = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+
+/* delivered = the other app is open, read = the chat is open */
+markRead = function(){
+  for(const c of Object.values(chats)){
+    if(c.lastFrom === me.uid) continue;
+    const side = isBuyer(c) ? "Buyer" : "Seller", data = {};
+    const seeing = open && open.id === c.id && document.visibilityState === "visible";
+    for(const key of seeing ? ["dlv" + side, "read" + side] : ["dlv" + side]){
+      if(c.lastAt > (c[key] || 0) && sent[c.id + key] !== c.lastAt){
+        sent[c.id + key] = data[key] = c.lastAt;
+      }
+    }
+    if(!Object.keys(data).length) continue;
+    Object.assign(c, data);
+    setDoc(doc(db,"chats",c.id), data, {merge:true}).catch(console.error);
+    renderList();
+  }
+  updateTicks();
+};
+document.addEventListener("visibilitychange", () => { if(me) markRead(); });
+
+function updateTicks(){
+  if(!open) return;
+  const c = chats[open.id] || {}, other = isBuyer(open) ? "Seller" : "Buyer";
+  document.querySelectorAll("#cMsgs .tk").forEach(t => {
+    const at = Number(t.dataset.at), voice = t.dataset.voice === "1";
+    const seen = voice ? t.dataset.heard === "1" : at <= (c["read" + other] || 0);
+    const got = seen || at <= (c["dlv" + other] || 0) || at <= (c["read" + other] || 0);
+    t.textContent = got ? "✓✓" : "✓";
+    t.classList.toggle("seen", seen);
+  });
+}
+
+function voicePlayer(box, m, id){
+  const mine = m.from === me.uid;
+  const myName2 = isBuyer(open) ? open.buyerName : open.sellerName;
+  const otherName = isBuyer(open) ? open.sellerName : open.buyerName;
+  const letter = String((mine ? myName2 : otherName) || "U").charAt(0).toUpperCase();
+  box.innerHTML = `<div class="vn"><div class="av">${esc(letter)}<i class="${m.heard ? "heard" : ""}">🎤</i></div>
+    <button type="button">▶</button>
+    <div class="mid"><div class="wave">${"<b style='height:20%'></b>".repeat(32)}</div><small>0:00</small></div></div>`;
+  const btn = box.querySelector("button"), label = box.querySelector("small");
+  const wave = box.querySelector(".wave"), bars = [...wave.children];
+  const audio = new Audio(m.audio);
+  const chatId = open.id;
+  let length = 0;
+
+  bars.forEach((b, i) => b.style.height = 20 + (m.audio.charCodeAt(100 + i * 7) || 0) % 70 + "%");
+  (async () => {
+    try{
+      const bytes = Uint8Array.from(atob(m.audio.split(",")[1]), ch => ch.charCodeAt(0));
+      const ctx = new AudioContext(), buf = await ctx.decodeAudioData(bytes.buffer);
+      ctx.close();
+      const data = buf.getChannelData(0), step = Math.floor(data.length / 32);
+      const peaks = bars.map((_, i) => data.slice(i * step, (i + 1) * step).reduce((max, v) => Math.max(max, Math.abs(v)), 0));
+      const top = Math.max(...peaks) || 1;
+      bars.forEach((b, i) => b.style.height = 12 + peaks[i] / top * 88 + "%");
+      length = buf.duration; label.textContent = mmss(length);
+    }catch(e){ console.warn(e); }
+  })();
+
+  const paint = () => {
+    const done = length ? audio.currentTime / length : 0;
+    bars.forEach((b, i) => b.classList.toggle("on", i / 32 < done));
+  };
+  audio.ontimeupdate = () => {
+    if(!box.isConnected){ audio.pause(); return; }
+    label.textContent = mmss(audio.currentTime); paint();
+  };
+  audio.onpause = () => btn.textContent = "▶";
+  audio.onplay = () => btn.textContent = "❚❚";
+  audio.onended = () => { audio.currentTime = 0; label.textContent = mmss(length); paint(); };
+  btn.onclick = () => {
+    if(!audio.paused){ audio.pause(); return; }
+    if(playing) playing.pause();
+    playing = audio; audio.play();
+    if(!mine && !m.heard){
+      m.heard = true;
+      box.querySelector(".av i").classList.add("heard");
+      setDoc(doc(db,"chats",chatId,"messages",id), {heard:true}, {merge:true}).catch(console.error);
+    }
+  };
+  wave.onclick = e => {
+    if(!length) return;
+    const r = wave.getBoundingClientRect();
+    audio.currentTime = (e.clientX - r.left) / r.width * length; paint();
+  };
+  const watch = setInterval(() => {
+    if(!box.isConnected){ audio.pause(); clearInterval(watch); }
+  }, 500);
+}
+
+renderMsgs = function(snap){
+  const box = $("cMsgs"); if(!box || !open) return;
+  let added = false;
+  snap.forEach(d => {
+    const m = d.data(), mine = m.from === me.uid;
+    let el = [...box.children].find(x => x.dataset.id === d.id);
+    if(el){
+      const t = el.querySelector(".tk");
+      if(t && m.heard) t.dataset.heard = "1";
+      if(m.heard) el.querySelector(".av i")?.classList.add("heard");
+      return;
+    }
+    added = true;
+    el = document.createElement("div");
+    el.className = "bub" + (mine ? " me" : "");
+    el.dataset.id = d.id;
+    el.innerHTML = `<div></div><div class="meta"><time>${time(m.at)}</time>${mine ? `<span class="tk" data-at="${Number(m.at)}" data-voice="${m.type === "voice" ? 1 : 0}" data-heard="${m.heard ? 1 : 0}">✓</span>` : ""}</div>`;
+    const body = el.firstElementChild;
+    box.appendChild(el);
+    if(m.type === "voice" && okAudio(m.audio)){
+      voicePlayer(body, m, d.id);
+    }else if(m.type === "product"){
+      body.textContent = "ID: " + m.productId;
+      getProduct(m.productId).then(p => {
+        if(!p) return;
+        const img = okImg(p.img);
+        body.innerHTML = `<div class="pbox">${img ? `<img src="${img}">` : `<i>🛍️</i>`}<div>${esc(p.title)}<b>৳${priceOf(p).toLocaleString("en-US")}</b><small>ID: ${esc(m.productId)}</small></div></div>`;
+        body.firstElementChild.onclick = () => {
+          const t = document.createElement("span");
+          t.className = "pcard"; t.dataset.id = m.productId; t.style.display = "none";
+          document.body.appendChild(t); t.click(); t.remove();
+        };
+        box.scrollTop = box.scrollHeight;
+      });
+    }else{
+      body.textContent = m.text;
+    }
+  });
+  updateTicks();
+  if(added) box.scrollTop = box.scrollHeight;
+};
 </script>
 <!-- ================= SHOPMART CHAT (end) ================= -->
 </body>
