@@ -1692,7 +1692,74 @@ stopRec = function(keep){
   if($("recPanel")) $("recPanel").remove();
   document.querySelector("#chatScr .cbar")?.classList.remove("hidden");
 };
+/* ---------- WhatsApp style chat list ---------- */
+document.head.insertAdjacentHTML("beforeend", `<style>
+#v-msg{padding:0;background:#fff;min-height:calc(100vh - 62px)}
+#app:has(#v-msg:not(.hidden)) .footer{display:none}
+#wTitle{font-size:24px;font-weight:900;padding:16px 16px 10px}
+#wSearch{display:block;width:calc(100% - 24px);margin:0 12px 8px;height:44px;border:0;border-radius:22px;background:#f0f2f5;padding:0 18px;outline:none}
+.chrow.wrow{gap:14px;padding:10px 16px;border:0}
+.wrow:active{background:#f0f2f5}
+.wrow .wav{width:52px;height:52px;border-radius:50%;background:#f47716;color:#fff;display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:900;flex-shrink:0}
+.wrow .wm{flex:1;min-width:0}
+.wrow .w1,.wrow .w2{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.wrow .w1 b{font-size:16px;color:#111;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wrow .w1 small{font-size:11px;color:#777;flex-shrink:0}
+.wrow .w2{margin-top:5px}
+.wrow .w2 span{font-size:14px;color:#667;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wrow .w2 .tk{margin-right:3px}
+.wrow .cnt{width:12px;height:12px;border-radius:50%;background:#21c063;flex-shrink:0}
+.wrow.new .w1 small{color:#168348;font-weight:bold}
+.wrow.new .w2 span{color:#111;font-weight:bold}
+#wEmpty{text-align:center;color:#888;padding:50px 20px}
+</style>`);
 
+function listTime(t){
+  const d = new Date(t), now = new Date(), y = new Date();
+  y.setDate(y.getDate() - 1);
+  if(d.toDateString() === now.toDateString()) return d.toLocaleTimeString("en-US", {hour:"numeric",minute:"2-digit"});
+  if(d.toDateString() === y.toDateString()) return "Yesterday";
+  return d.toLocaleDateString("en-US", {month:"numeric",day:"numeric",year:"2-digit"});
+}
+
+function filterList(){
+  const q = $("wSearch").value.trim().toLowerCase();
+  document.querySelectorAll("#wList .wrow").forEach(r =>
+    r.classList.toggle("hidden", !r.textContent.toLowerCase().includes(q)));
+}
+
+renderList = function(){
+  const list = Object.values(chats).sort((a,b) => b.lastAt - a.lastAt);
+  const nav = document.querySelector('nav button[data-go="msg"]');
+  const n = list.filter(unread).length;
+  let badge = $("msgBadge");
+  if(!badge){ badge = document.createElement("span"); badge.id = "msgBadge"; badge.className = "badge"; nav.appendChild(badge); }
+  badge.textContent = n; badge.classList.toggle("hidden", !n);
+
+  if(!$("wList")){
+    $("v-msg").innerHTML = `<div id="wTitle">Messages</div><input id="wSearch" placeholder="🔍 Search"><div id="wList"></div>`;
+    $("wSearch").oninput = filterList;
+  }
+  $("wList").innerHTML = list.length ? list.map(c => {
+    const buyer = isBuyer(c), other = buyer ? "Seller" : "Buyer";
+    const name = (buyer ? c.sellerName : c.buyerName) || "User";
+    const voice = c.lastText === "🎤 Voice message";
+    let tick = "";
+    if(c.lastFrom === me.uid){
+      const read = c.lastAt <= (c["read" + other] || 0);
+      const got = read || c.lastAt <= (c["dlv" + other] || 0);
+      tick = `<i class="tk ${read && !voice ? "seen" : ""}" style="font-style:normal">${got ? "✓✓" : "✓"}</i> `;
+    }
+    return `<div class="chrow wrow ${unread(c) ? "new" : ""}" data-chat="${esc(c.id)}">
+      <div class="wav">${esc(name.charAt(0).toUpperCase())}</div>
+      <div class="wm">
+        <div class="w1"><b>${esc(name)}</b><small>${listTime(c.lastAt)}</small></div>
+        <div class="w2"><span>${tick}${esc(c.lastText || "")}</span>${unread(c) ? `<i class="cnt"></i>` : ""}</div>
+      </div></div>`;
+  }).join("") : `<div id="wEmpty">💬<br>No messages yet.</div>`;
+  filterList();
+};
+    
  </script>
 <!-- ================= SHOPMART CHAT (end) ================= -->
 </body>
