@@ -1759,6 +1759,105 @@ renderList = function(){
   }).join("") : `<div id="wEmpty">💬<br>No messages yet.</div>`;
   filterList();
 };
+/* ---------- report and block menu ---------- */
+import { deleteDoc } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
+
+document.head.insertAdjacentHTML("beforeend", `<style>
+.chead #cMore{margin-left:auto;font-size:26px;padding:0 6px}
+#cMenu{position:absolute;top:56px;right:10px;z-index:5;background:#fff;border-radius:12px;box-shadow:0 6px 24px #0003;overflow:hidden;min-width:170px}
+#cMenu button{display:block;width:100%;border:0;background:#fff;text-align:left;padding:14px 18px;font-size:15px}
+#rBox{position:absolute;inset:0;z-index:6;background:#0008;display:flex;align-items:center;justify-content:center;padding:20px}
+#rBox>div{background:#fff;border-radius:16px;padding:16px;width:100%}
+#rBox textarea{width:100%;height:110px;margin:10px 0;border:1px solid #ddd;border-radius:10px;padding:10px;outline:none;resize:none}
+#rBox .btns{display:flex;gap:10px}
+#rBox button{flex:1;height:44px;border:0;border-radius:10px;font-weight:bold;background:#f0f1f4}
+#rBox #rOk{background:#d63031;color:#fff}
+#blockBar{background:#fff;text-align:center;padding:16px;color:#d63031;font-size:14px}
+</style>`);
+
+let blockStops = [];
+
+const chatBeforeMenu = openChat;
+openChat = function(info, product){
+  blockStops.forEach(f => f()); blockStops = [];
+  chatBeforeMenu(info, product);
+
+  const chatId = info.id;
+  const buyer = info.buyerId === me.uid;
+  const otherId = buyer ? info.sellerId : info.buyerId;
+  const otherName = (buyer ? info.sellerName : info.buyerName) || "User";
+  const ownName = (buyer ? info.buyerName : info.sellerName) || "User";
+  const myBlock = doc(db,"blocks",me.uid + "_" + otherId);
+  const theirBlock = doc(db,"blocks",otherId + "_" + me.uid);
+  const scr = $("chatScr");
+  let iBlocked = false, theyBlocked = false;
+
+  const more = document.createElement("button");
+  more.type = "button"; more.id = "cMore"; more.textContent = "⋮";
+  scr.querySelector(".chead").appendChild(more);
+
+  const apply = () => {
+    if(!open || open.id !== chatId || !$("chatScr")) return;
+    const blocked = iBlocked || theyBlocked;
+    if(blocked) stopRec(false);
+    scr.querySelector(".cbar").classList.toggle("hidden", blocked);
+    if($("blockBar")) $("blockBar").remove();
+    if(!blocked) return;
+    const bar = document.createElement("div");
+    bar.id = "blockBar";
+    bar.textContent = iBlocked ? "You blocked this user. Open ⋮ to unblock." : "You can't send messages to this chat.";
+    scr.appendChild(bar);
+  };
+  blockStops.push(onSnapshot(myBlock, s => { iBlocked = s.exists(); apply(); }, console.error));
+  blockStops.push(onSnapshot(theirBlock, s => { theyBlocked = s.exists(); apply(); }, console.error));
+
+  const closeMenu = () => { if($("cMenu")) $("cMenu").remove(); };
+  $("cMsgs").addEventListener("click", closeMenu);
+
+  more.onclick = () => {
+    if($("cMenu")){ closeMenu(); return; }
+    const menu = document.createElement("div");
+    menu.id = "cMenu";
+    menu.innerHTML = `<button type="button" id="mReport">🚩 Report</button>
+      <button type="button" id="mBlock">🚫 ${iBlocked ? "Unblock" : "Block"}</button>`;
+    scr.appendChild(menu);
+
+    $("mReport").onclick = () => {
+      closeMenu();
+      const box = document.createElement("div");
+      box.id = "rBox";
+      box.innerHTML = `<div><b>Report ${esc(otherName)}</b>
+        <textarea id="rText" maxlength="1000" placeholder="Why are you reporting?"></textarea>
+        <div class="btns"><button type="button" id="rNo">Cancel</button><button type="button" id="rOk">Report</button></div></div>`;
+      scr.appendChild(box);
+      $("rNo").onclick = () => box.remove();
+      $("rOk").onclick = async () => {
+        const reason = $("rText").value.trim();
+        if(reason.length < 3){ alert("Please write the reason."); return; }
+        $("rOk").disabled = true;
+        try{
+          await setDoc(doc(collection(db,"reports")), {
+            reporter:me.uid, reporterName:ownName, against:otherId, againstName:otherName,
+            chatId, reason, status:"new", at:Date.now()
+          });
+          box.remove(); alert("Report sent to admin.");
+        }catch(e){ console.error(e); $("rOk").disabled = false; alert("Could not send report."); }
+      };
+    };
+
+    $("mBlock").onclick = async () => {
+      closeMenu();
+      try{
+        if(iBlocked){ await deleteDoc(myBlock); return; }
+        if(!confirm("Block " + otherName + "?")) return;
+        await setDoc(myBlock, {
+          blocker:me.uid, blockerName:ownName, blocked:otherId, blockedName:otherName,
+          chatId, at:Date.now()
+        });
+      }catch(e){ console.error(e); alert("Could not update block."); }
+    };
+  };
+};
     
  </script>
 <!-- ================= SHOPMART CHAT (end) ================= -->
