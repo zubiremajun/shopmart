@@ -89,7 +89,22 @@ button,input,select{font:inherit}button{cursor:pointer}
   </div>
   <div id="err"></div>
 
-  <div id="t-over"><div class="stats" id="stats"></div></div>
+  <div id="t-over">
+  <div class="stats" id="stats"></div>
+  <div class="box" style="margin-top:10px">
+    <button type="button" id="adBtn" class="cxbtn"><span class="cxi">📢</span><span class="cxt">Advertisement<small>Add banners and offers</small></span></button>
+    <div id="adView" class="hidden">
+      <input class="search" id="adUrl" type="url" placeholder="Image / video / any link (https://...)">
+      <input class="search" id="adTitle" placeholder="Offer title (e.g. UP TO 80% OFF)">
+      <input class="search" id="adText" placeholder="Offer details (e.g. Shop now & save big)">
+      <input class="search" id="adBtnText" placeholder="Button text (default: Shop Now)">
+      <input class="search" id="adGo" type="url" placeholder="Open this link on click (optional)">
+      <div id="adPrev"></div>
+      <button type="button" id="adSave" class="dbtn ok" style="width:100%;padding:12px;margin-bottom:12px">Confirm</button>
+      <div id="adList"></div>
+    </div>
+  </div>
+</div>
   <div id="t-prod" class="box hidden"><input class="search" id="pq" placeholder="Search products..."><div id="pList"></div></div>
   <div id="t-ord" class="box hidden">
   <button id="cxBtn" type="button" class="cxbtn"><span class="cxi">🚫</span><span class="cxt">Cancelled Orders<small>See why customers cancelled</small></span><span class="cxn" id="cxCount">0</span></button>
