@@ -457,7 +457,7 @@ function renderBanner(){
   }).catch(console.error);
 }
 function renderCats(){
-  $("cats").innerHTML=CATS.map(c=>`<div class="cat" data-cat="${c[0]}"><i>${c[1]}</i>${c[0]}</div>`).join("");
+$("cats").innerHTML=CATS.map(c=>`<div class="cat" data-cat="${c[0]}"><i>${c[2]?`<img src="${c[2]}" style="width:100%;height:100%;object-fit:cover;border-radius:50%" onerror="this.replaceWith('${c[1]}')">`:c[1]}</i>${c[0]}</div>`).join("");
   document.querySelectorAll(".cat").forEach(el=>el.onclick=()=>{
     const k=el.dataset.cat;runSearch(k,products.filter(p=>p.category===k));
   });
