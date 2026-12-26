@@ -1,1 +1,1915 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#f47716">
+<title>ShopMart - Dashboard</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:Arial,sans-serif;background:#f4f5f8;color:#202124;min-height:100vh;padding-bottom:70px}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+.hidden{display:none!important}
+#splash{position:fixed;inset:0;z-index:200;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
+#splash .spin{width:42px;height:42px;border-radius:50%;border:4px solid #f4771630;border-top-color:#f47716;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#splash p{color:#f47716;font-weight:bold;font-size:14px}
+.wrap{max-width:480px;margin:0 auto}
 
+/* top bar */
+.top{position:sticky;top:0;z-index:30;background:linear-gradient(135deg,#ff9b20,#ef4b0a);padding:10px 12px 12px;border-radius:0 0 22px 22px;box-shadow:0 4px 18px #ff650033}
+.top .brand{display:flex;align-items:center;justify-content:space-between;color:#fff;margin-bottom:9px}
+.top .brand b{font-size:21px;font-weight:900}
+.top .brand span{font-size:12px;opacity:.9}
+.searchbar{display:flex;align-items:center;background:#fff;border-radius:12px;border:2px solid #fff;overflow:hidden}
+.searchbar input{flex:1;min-width:0;height:44px;border:0;outline:none;padding:0 12px;font-size:14px}
+.searchbar .cam{border:0;background:none;font-size:22px;padding:0 10px}
+.searchbar .go{border:0;height:44px;padding:0 16px;background:#ef4b0a;color:#fff;font-weight:bold}
+.trust{display:flex;justify-content:space-around;color:#fff;font-size:12px;font-weight:bold;margin-top:9px}
+
+section.blk{background:#fff;margin:10px 0;padding:14px 12px;border-radius:16px}
+.blk h3{font-size:18px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between}
+.blk h3 small{font-size:12px;color:#f47716;font-weight:bold;cursor:pointer}
+.pad{padding:0 10px}
+
+/* banner */
+.banner{position:relative;margin:10px 10px 0;border-radius:18px;overflow:hidden;height:150px}
+.slide{position:absolute;inset:0;padding:18px;color:#fff;display:flex;flex-direction:column;justify-content:center;opacity:0;transition:opacity .6s}
+.slide.on{opacity:1}
+.slide h2{font-size:26px;font-weight:900;line-height:1.1}
+.slide p{font-size:13px;margin:6px 0 10px}
+.slide button{align-self:flex-start;border:0;background:#ffd84d;color:#222;font-weight:bold;padding:8px 16px;border-radius:20px}
+.slide .big{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:72px}
+.count{position:absolute;right:10px;bottom:8px;background:#0006;color:#fff;font-size:11px;padding:2px 8px;border-radius:10px}
+
+/* categories */
+.cats{display:flex;gap:12px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.cats::-webkit-scrollbar{display:none}
+.cat{flex:0 0 66px;text-align:center;font-size:11px;color:#444}
+.cat i{display:flex;width:56px;height:56px;margin:0 auto 5px;border-radius:50%;background:#fff3e6;border:2px solid #ffd2a8;align-items:center;justify-content:center;font-style:normal;font-size:26px}
+
+/* voucher */
+.voucher{display:flex;align-items:center;gap:10px;border:2px solid #ef4b0a;border-radius:14px;padding:10px 12px;background:#fff8f2}
+.voucher div{flex:1;font-size:12px;color:#666}
+.voucher b{display:block;font-size:20px;color:#f47716}
+.voucher button{border:0;background:linear-gradient(135deg,#ff9b20,#ef4b0a);color:#fff;font-weight:bold;padding:10px 14px;border-radius:10px}
+
+/* product grid */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hscroll{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none}
+.hscroll::-webkit-scrollbar{display:none}
+.hscroll .pcard{flex:0 0 140px}
+.pcard{background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 10px #0000000d;cursor:pointer;position:relative}
+.pimg{aspect-ratio:1;background:linear-gradient(135deg,#fff3e6,#ffe0c2);display:flex;align-items:center;justify-content:center;font-size:56px;overflow:hidden}
+.pimg img{width:100%;height:100%;object-fit:cover}
+.pinfo{padding:8px}
+.pname{font-size:12.5px;line-height:1.3;height:33px;overflow:hidden;color:#333}
+.pprice{display:flex;align-items:center;gap:6px;margin-top:5px}
+.pprice b{color:#f47716;font-size:15px}
+.pprice s{color:#aaa;font-size:11px}
+.off{position:absolute;top:6px;left:6px;background:#ef4b0a;color:#fff;font-size:10px;font-weight:bold;padding:2px 6px;border-radius:8px}
+.match{position:absolute;top:6px;right:6px;background:#168348;color:#fff;font-size:10px;font-weight:bold;padding:2px 6px;border-radius:8px}
+.deal .pprice{background:#fff4e0;margin:6px -8px -8px;padding:6px 8px;justify-content:space-between}
+
+.timer span{display:inline-block;background:#ef4b0a;color:#fff;border-radius:5px;padding:2px 6px;font-size:13px;margin-left:3px}
+
+.rank{flex:0 0 130px;background:#fff3e6;border-radius:12px;padding:8px;text-align:center;font-size:12px;font-weight:bold;cursor:pointer}
+.rank .pimg{border-radius:10px;margin-top:6px;font-size:44px}
+
+.tabs2{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:10px}
+.tabs2 button{flex:0 0 auto;border:0;background:#eee;border-radius:20px;padding:8px 14px;font-weight:bold;color:#555;font-size:13px}
+.tabs2 button.on{background:#f47716;color:#fff}
+
+/* forms */
+.card{background:#fff;border-radius:16px;padding:18px;margin:10px 0}
+.field{margin-bottom:13px}
+.field label{display:block;font-size:13px;font-weight:bold;margin-bottom:6px}
+.field input,.field select,.field textarea{width:100%;padding:11px 12px;border:1px solid #ddd;border-radius:9px;background:#fafafa;outline:none}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:#f47716;background:#fff;box-shadow:0 0 0 3px #f4771620}
+.primary{width:100%;height:48px;border:0;border-radius:10px;background:linear-gradient(135deg,#ff9b20,#ef4b0a);color:#fff;font-weight:bold;box-shadow:0 5px 12px #f4771630}
+.primary:disabled{opacity:.55}
+.dark{background:#222;box-shadow:none}
+.msg{padding:11px;margin:10px 0;border-radius:8px;font-size:13px}
+.msg.error{background:#fff0f0;color:#d63031}
+.msg.success{background:#e9fff0;color:#168348}
+.empty{text-align:center;color:#999;padding:30px 10px;font-size:14px}
+.empty .e{font-size:50px}
+
+/* account */
+.prof{display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,#ff9b20,#ef4b0a);color:#fff;border-radius:18px;padding:18px;margin-top:10px}
+.avatar{width:62px;height:62px;border-radius:50%;background:#fff;color:#f47716;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:900}
+.prof small{display:block;opacity:.9;font-size:12px;margin-top:3px;overflow-wrap:anywhere}
+.orders{display:flex;justify-content:space-around;text-align:center;font-size:12px}
+.orders div{cursor:pointer}
+.orders i{display:block;font-style:normal;font-size:28px;margin-bottom:4px}
+.profile{background:#f5f5f7;padding:12px;margin:8px 0;border-radius:9px;font-size:13px;overflow-wrap:anywhere;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.copy{border:0;background:#f47716;color:#fff;font-size:11px;font-weight:bold;padding:7px 11px;border-radius:7px;flex-shrink:0}
+.copy.done{background:#168348}
+.menu{display:flex;flex-direction:column}
+.menu button{border:0;border-bottom:1px solid #eee;background:none;text-align:left;padding:15px 4px;font-size:15px;display:flex;justify-content:space-between}
+
+/* cart */
+.crow{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #eee}
+.crow .pimg{width:62px;height:62px;aspect-ratio:auto;border-radius:10px;font-size:30px;flex-shrink:0}
+.crow .mid{flex:1;min-width:0;font-size:13px}
+.qty{display:flex;align-items:center;gap:8px;margin-top:6px}
+.qty button{width:26px;height:26px;border-radius:6px;border:1px solid #ddd;background:#fff;font-weight:bold}
+.del{border:0;background:none;color:#d63031;font-size:20px}
+.total{display:flex;justify-content:space-between;font-weight:bold;font-size:16px;margin:14px 0}
+
+/* modal */
+.overlay{position:fixed;inset:0;z-index:90;background:#000a;display:flex;align-items:flex-end;justify-content:center}
+.sheet{width:100%;max-width:480px;max-height:92vh;overflow-y:auto;background:#fff;border-radius:22px 22px 0 0;padding:16px;animation:up .25s ease}
+@keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.sheet .pimg{border-radius:14px;font-size:110px}
+.sheet h2{font-size:18px;margin:12px 0 6px}
+.sheet .big{font-size:24px;color:#f47716;font-weight:900}
+.sheet p.d{color:#666;font-size:13px;line-height:1.6;margin:10px 0}
+.row2{display:flex;gap:8px;margin-top:10px}
+.row2 button{flex:1}
+.ghost{height:48px;border-radius:10px;border:2px solid #f47716;background:#fff;color:#f47716;font-weight:bold}
+.close{float:right;border:0;background:#eee;border-radius:50%;width:32px;height:32px;font-size:16px}
+
+/* bottom nav */
+nav{position:fixed;bottom:0;left:0;right:0;z-index:40;background:#fff;border-top:1px solid #eee;display:flex;justify-content:center;box-shadow:0 -4px 16px #0000000d}
+nav .in{display:flex;width:100%;max-width:480px}
+nav button{flex:1;border:0;background:none;padding:8px 0 7px;color:#999;font-size:11px;position:relative}
+nav button i{display:block;font-style:normal;font-size:22px}
+nav button.on{color:#f47716;font-weight:bold}
+nav .badge{position:absolute;top:2px;left:55%;background:#ef4b0a;color:#fff;font-size:10px;border-radius:9px;padding:1px 5px}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 18px;border-radius:20px;font-size:13px;z-index:150}
+.footer{text-align:center;color:#999;font-size:11px;padding:18px}
+.pcard.stp .pimg,.pcard.stp .pname,.pcard.stp .pprice{opacity:.4}
+.ban{position:absolute;top:30%;left:50%;transform:translate(-50%,-50%) rotate(-12deg);background:#d63031;color:#fff;font-weight:900;font-size:13px;padding:5px 10px;border:2px solid #fff;border-radius:6px;z-index:2;white-space:nowrap}
+.whyb{width:100%;margin-top:5px;border:0;background:#fff0f0;color:#d63031;font-size:11px;font-weight:bold;padding:6px;border-radius:7px}
+  .payinfo{background:#fff8f2;border:2px dashed #ef4b0a;border-radius:12px;padding:12px;margin-bottom:13px}
+.payamt{font-size:13px;line-height:1.5;margin-bottom:8px}
+.paynum{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;border-radius:9px;padding:10px 12px;margin-bottom:12px;font-size:18px;color:#d63b00}
+.paym{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.paym button{border:2px solid #ddd;background:#fff;border-radius:12px;padding:8px 2px;font-weight:bold;font-size:11px;color:#444;display:flex;flex-direction:column;align-items:center;gap:4px}
+.paym button img{width:38px;height:38px;object-fit:contain;border-radius:8px}
+.paym button .ci{font-size:30px;line-height:38px}
+.paym button.on{border-color:#ef4b0a;background:#fff4e8;box-shadow:0 0 0 2px #ef4b0a40}
+.pid{font-size:10px;color:#777;margin-top:2px;white-space:nowrap}
+</style>
+</head>
+<body>
+
+<div id="splash"><div class="spin"></div><p>ShopMart</p></div>
+
+<div class="wrap" id="app" style="display:none">
+
+<div class="top" id="topbar">
+  <div class="brand"><b>🛍️ ShopMart</b><span id="hello">Hello!</span></div>
+  <div class="searchbar">
+    <input id="q" type="text" placeholder="Search products (e.g. watch for man)" autocomplete="off">
+    <button class="cam" id="camBtn" type="button" title="Search by photo">📷</button>
+    <button class="go" id="goBtn" type="button">Search</button>
+  </div>
+  <input id="imgFile" type="file" accept="image/*" class="hidden">
+  <div class="trust"><span>💳 Safe Payment</span><span>🚚 Fast Delivery</span><span>↩️ Free Return</span></div>
+</div>
+
+<div id="notice"></div>
+
+<!-- HOME -->
+<div id="v-home">
+  <div class="banner" id="banner"></div>
+
+  <section class="blk" style="margin-top:10px">
+    <div class="cats" id="cats"></div>
+  </section>
+
+  <section class="blk">
+    <div class="voucher">
+      <div><b>20% OFF</b>ShopMart Voucher</div>
+      <div><b>৳45</b>Free shipping</div>
+      <button id="collect" type="button">Collect All</button>
+    </div>
+  </section>
+
+  <section class="blk">
+    <h3>Daily Deals <small id="moreDeals">Shop More ›</small></h3>
+    <div class="hscroll" id="deals"></div>
+  </section>
+
+  <section class="blk">
+    <h3>⚡ Flash Sale <span class="timer" id="timer"></span></h3>
+    <div class="hscroll" id="flash"></div>
+  </section>
+
+  <section class="blk">
+    <h3>Top Ranking</h3>
+    <div class="hscroll" id="ranking"></div>
+  </section>
+
+  <section class="blk">
+    <h3>For You</h3>
+    <div class="tabs2" id="ftabs"></div>
+    <div class="grid" id="forYou"></div>
+  </section>
+</div>
+
+<!-- SEARCH -->
+<div id="v-search" class="hidden pad">
+  <h3 id="sTitle" style="margin:14px 0 10px;font-size:17px"></h3>
+  <div class="grid" id="sGrid"></div>
+</div>
+
+<!-- CART -->
+<div id="v-cart" class="hidden pad">
+  <div class="card" id="cartBox"></div>
+</div>
+
+<!-- MESSAGES -->
+<div id="v-msg" class="hidden pad">
+  <div class="card"><div class="empty"><div class="e">💬</div>No messages yet.<br>Offers and order updates will appear here.</div></div>
+</div>
+
+<!-- ACCOUNT -->
+<div id="v-account" class="hidden pad">
+  <div class="prof">
+    <div class="avatar" id="avatar">S</div>
+    <div><b id="pName" style="font-size:19px"></b><small id="pEmail"></small><small id="pSid" class="hidden" style="margin-top:6px;background:#ffffff33;display:inline-block;padding:3px 10px;border-radius:10px;font-weight:bold;letter-spacing:1px"></small></div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-bottom:14px">My Orders</h3>
+    <div class="orders">
+      <div data-ord="pending"><i>💰</i>To Pay</div>
+      <div data-ord="processing"><i>📦</i>To Ship</div>
+      <div data-ord="shipped"><i>🚚</i>To Receive</div>
+      <div data-ord="delivered"><i>⭐</i>To Review</div>
+      <div data-ord="all"><i>↩️</i>All Orders</div>
+    </div>
+  </div>
+
+
+  <div class="card menu">
+    <button id="mSell" type="button">🏪 Sell a Product <span>›</span></button>
+    <button id="mMine" type="button">📋 My Products <span>›</span></button>
+    <button id="mOrders" type="button">🧾 My Orders <span>›</span></button>
+  </div>
+
+  <button class="primary dark" id="logoutBtn" type="button">LOG OUT</button>
+</div>
+
+<!-- SELL -->
+<div id="v-sell" class="hidden pad">
+  <div class="card">
+    <h3 style="margin-bottom:6px">Sell a Product</h3>
+    <p style="font-size:13px;color:#888;margin-bottom:16px">Your product will appear for all ShopMart members.</p>
+    <form id="sellForm" novalidate>
+      <div class="field"><label>Front Photo <b style="color:#d63031">*</b></label><input id="sImg" type="file" accept="image/*"></div>
+      <div class="field"><label>Back Photo (optional)</label><input id="sImg2" type="file" accept="image/*"></div>
+      <div class="field"><label>Left Side Photo (optional)</label><input id="sImg3" type="file" accept="image/*"></div>
+      <div class="field"><label>Right Side Photo (optional)</label><input id="sImg4" type="file" accept="image/*"></div>
+      <div class="field"><label>Product Name</label><input id="sTitle2" type="text" placeholder="e.g. Men's Analog Watch"></div>
+      <div class="field"><label>Category</label><select id="sCat"></select></div>
+      <div class="field"><label>Price (৳)</label><input id="sPrice" type="number" min="1" inputmode="numeric"></div>
+      <div class="field"><label>Old Price (৳, optional)</label><input id="sOld" type="number" min="1" inputmode="numeric"></div>
+      <button class="ghost" id="offerBtn" type="button" style="width:100%;margin-bottom:12px">🔥 ADD OFFER</button>
+      <div id="offerBox" class="hidden">
+        <div class="field"><label>Offer Price (৳)</label><input id="sOfferPrice" type="number" min="1" inputmode="numeric"></div>
+        <div class="field"><label>Offer ends on (date and time)</label><input id="sOfferEnd" type="datetime-local" step="1"></div>
+        <p style="font-size:12px;color:#888;margin-bottom:12px">After the offer ends, the price automatically goes back to the regular Price above.</p>
+      </div>
+      <div class="field"><label>Description</label><textarea id="sDesc" rows="3"></textarea></div>
+      <button class="primary" id="sBtn" type="submit">PUBLISH PRODUCT</button>
+    </form>
+  </div>
+</div>
+
+<!-- ORDERS -->
+<div id="v-orders" class="hidden pad">
+  <h3 style="margin:14px 0 10px;font-size:17px" id="oTitle">My Orders</h3>
+  <div id="oList"></div>
+</div>
+
+<div class="footer">© 2026 ShopMart. All Rights Reserved.<br><br>BUY • SELL • DELIVER</div>
+</div>
+
+<nav id="nav" style="display:none"><div class="in">
+  <button data-go="home" class="on"><i>🏚️</i>Home</button>
+  <button data-go="msg"><i>💬</i>Messages</button>
+  <button data-go="cart"><i>🛒</i>Cart<span class="badge hidden" id="cartBadge">0</span></button>
+  <button data-go="account"><i>👤</i>Account</button>
+</div></nav>
+
+<div id="modal" class="overlay hidden"><div class="sheet" id="sheet"></div></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
+import { getFirestore, doc, getDoc, collection, getDocs, addDoc, query, orderBy, limit, where, setDoc,runTransaction }
+from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDXpSM5_worgxL-6pO3W1BsrEQLgHIvfpI",
+  authDomain: "shopmart-c7671.firebaseapp.com",
+  projectId: "shopmart-c7671",
+  storageBucket: "shopmart-c7671.firebasestorage.app",
+  messagingSenderId: "669118527940",
+  appId: "1:669118527940:web:e81ca3fa6ae148db750c91"
+};
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const taka = n => "৳" + Number(n).toLocaleString("en-US");
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const CATS = [
+  ["Fashion","👕","https://zubiremajun.github.io/shopmart/fashion.png"],
+  ["Mobile","📱"],["Electronics","🎧"],["Beauty","💄"],["Home","🏠"],
+  ["Baby","🍼"],["Grocery","🛒"],["Watches","⌚"],["Sports","⚽"],["Books","📚"],
+  ["Cars","🚗"]
+];
+
+/* demo products (shown only while the database has no products) */
+const DEMO = [
+  ["Bluetooth 5.0 Transmitter Receiver 2 in 1","Electronics",175,420,"🔌"],
+  ["Men's Black Analog Wrist Watch","Watches",146,355,"⌚"],
+  ["Baby Diaper Pants L Size (5 pcs)","Baby",120,140,"🍼"],
+  ["4K Action Camera Ultra HD","Electronics",3869,6900,"📷"],
+  ["Hoco Smart Finder for Android Phone","Electronics",626,1490,"📍"],
+  ["Posture Corrector Back Support Brace","Sports",450,900,"🦺"],
+  ["Smart Watch for Man Bluetooth Calling","Watches",1290,2490,"⌚"],
+  ["Wireless Earbuds with Charging Case","Electronics",890,1800,"🎧"],
+  ["Panjabi Cotton Eid Collection","Fashion",1450,2200,"👘"],
+  ["Face Wash Oil Control 100ml","Beauty",260,390,"🧴"],
+  ["Smartphone 8GB RAM 128GB","Mobile",16990,19990,"📱"],
+  ["Electric Kettle 1.8L","Home",980,1500,"☕"],
+  ["Football Size 5 Training Ball","Sports",560,800,"⚽"],
+  ["Programming Book Bangla Edition","Books",320,450,"📚"],
+  ["Mustard Oil 5 Litre","Grocery",1050,1180,"🛢️"],
+  ["FPV Drone with GPS & Camera","Electronics",5490,8990,"🚁"]
+].map((a,i)=>({id:"demo"+i,title:a[0],category:a[1],price:a[2],oldPrice:a[3],emoji:a[4],demo:true,desc:"Quality product available on ShopMart. Fast delivery and free return.",sellerName:"ShopMart Store",createdAt:Date.now()-i}));
+
+let user=null, profile={}, products=[], byId={};
+let cart=[];            // [{id,qty}]
+let curForTab="All";
+
+/* ---------------- toast / notice ---------------- */
+function toast(t){
+  const d=document.createElement("div");d.className="toast";d.textContent=t;
+  document.body.appendChild(d);setTimeout(()=>d.remove(),2000);
+}
+function notice(text,type="error"){
+  const n=$("notice");
+  n.innerHTML=text?`<div class="msg ${type}" style="margin:10px">${esc(text)}</div>`:"";
+}
+
+/* ---------------- views ---------------- */
+function show(v){
+  ["home","search","cart","msg","account","sell","orders"].forEach(x=>$("v-"+x).classList.toggle("hidden",x!==v));
+  const navKey={sell:"account",orders:"account",search:"home"}[v]||v;
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.go===navKey));
+  $("topbar").classList.toggle("hidden",!["home","search"].includes(v));
+  notice("");
+  window.scrollTo(0,0);
+  if(v==="cart") renderCart();
+  if(v==="account") fillAccount();
+}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>show(b.dataset.go));
+
+/* ---------------- product card ---------------- */
+function pcard(p,extra=""){
+  const off=p.oldPrice&&p.oldPrice>p.price?Math.round((1-p.price/p.oldPrice)*100):0;
+  const img=p.img?`<img src="${p.img}" alt="">`:esc(p.emoji||"🛍️");
+  return `<div class="pcard${p.stopped?" stp":""}" data-id="${esc(p.id)}">
+  <div class="pimg">${img}</div>
+  ${off?`<span class="off">-${off}%</span>`:""}${extra}${p.stopped?`<span class="ban">🚫 BANNED</span>`:""}
+  <div class="pinfo"><div class="pname">${esc(p.title)}</div>${p.productId?`<div class="pid">ID: ${esc(p.productId)}</div>`:""}${p.stopped?`<button type="button" class="whyb">❓ See reason</button>`:""}
+  <div class="pprice"><b>${taka(p.price)}</b>${off?`<s>${taka(p.oldPrice)}</s>`:""}</div>${p.offerOn?`<span class="cdtag">⏱ <span class="cd" data-end="${p.offerEnd}">${fmtLeft(p.offerEnd-Date.now())}</span></span>`:""}</div></div>`;
+}
+document.addEventListener("click",e=>{
+  const c=e.target.closest(".pcard");
+  if(c) openProduct(c.dataset.id);
+});
+
+function renderBanner(){
+  if(!$("adCss"))document.head.insertAdjacentHTML("beforeend",`<style id="adCss">
+  .slide{pointer-events:none}.slide.on{pointer-events:auto}
+  .slide.ad{padding:12px 14px;justify-content:flex-end;cursor:pointer}
+  .ad .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .ad .shade{position:absolute;inset:0;background:linear-gradient(transparent 30%,#000b)}
+  .ad h2,.ad p,.ad button{position:relative}
+  .ad h2{font-size:20px}.ad p{margin:3px 0 6px}.ad button{padding:6px 14px}
+  </style>`);
+
+  const isWeb=u=>/^https?:\/\//i.test(u||"");
+  const isFile=u=>/\.(png|jpe?g|gif|webp|svg|mp4|webm|ogg|mov)(\?|#|$)/i.test(u);
+  const shop=()=>{$("q").value="";runSearch("All Products",products)};
+
+  function inner(s){
+    if(!s.url)return `<h2>${s.title}</h2><p>${s.text}</p><button type="button">Shop Now</button><span class="big">${s.emoji}</span>`;
+    const yt=s.url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/))([\w-]{11})/);
+    let bg="";
+    if(yt)bg=`<img class="bg" src="https://img.youtube.com/vi/${yt[1]}/hqdefault.jpg">`;
+    else if(s.type==="video")bg=`<video class="bg" src="${esc(s.url)}" muted loop playsinline></video>`;
+    else if(s.type==="image")bg=`<img class="bg" src="${esc(s.url)}">`;
+    return `${bg}<div class="shade"></div><h2>${yt?"▶ ":""}${esc(s.title)}</h2><p>${esc(s.text)}</p><button type="button">${esc(s.button||"Shop Now")}</button>`;
+  }
+
+  function draw(S){
+    const box=$("banner");
+    box.innerHTML=S.map(s=>`<div class="slide ${s.url?"ad":""}" style="background:${s.bg||"linear-gradient(135deg,#ff9b20,#ef4b0a)"}">${inner(s)}</div>`).join("")
+      +`<span class="count" id="bcount"></span>`;
+    const sl=[...box.querySelectorAll(".slide")];
+    let i=0;
+    const go=n=>{
+      i=(n+sl.length)%sl.length;
+      sl.forEach((el,k)=>{
+        el.classList.toggle("on",k===i);
+        const v=el.querySelector("video");
+        if(v){v.muted=true;k===i?v.play().catch(()=>{}):v.pause()}
+      });
+      $("bcount").textContent=(i+1)+"/"+sl.length;
+    };
+    const auto=()=>{clearInterval(window._bt);window._bt=setInterval(()=>go(i+1),3500)};
+    sl.forEach((el,k)=>el.onclick=()=>{
+      const s=S[k];
+      if(isWeb(s.link)&&!(s.link===s.url&&isFile(s.url)))window.open(s.link,"_blank","noopener");
+      else shop();
+    });
+    let x=0;
+    box.ontouchstart=e=>x=e.touches[0].clientX;
+    box.ontouchend=e=>{
+      const d=e.changedTouches[0].clientX-x;
+      if(Math.abs(d)>40){go(d<0?i+1:i-1);auto()}
+    };
+    go(0);auto();
+  }
+
+  draw([
+    {bg:"linear-gradient(135deg,#6a11cb,#2575fc)",title:"MEGA DEALS",text:"Mega discounts, mega savings",emoji:"🎁"},
+    {bg:"linear-gradient(135deg,#ff9b20,#ef4b0a)",title:"UP TO 80% OFF",text:"Shop now & save big",emoji:"🔥"},
+    {bg:"linear-gradient(135deg,#11998e,#38ef7d)",title:"FREE DELIVERY",text:"On your first order",emoji:"🚚"}
+  ]);
+
+  getDocs(collection(db,"ads")).then(snap=>{
+    const list=[];
+    snap.forEach(d=>{const a=d.data();if(a.active===true&&isWeb(a.url))list.push(a)});
+    list.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+    if(list.length)draw(list);
+  }).catch(console.error);
+}
+function renderCats(){
+$("cats").innerHTML=CATS.map(c=>`<div class="cat" data-cat="${c[0]}"><i>${c[2]?`<img src="${c[2]}" style="width:100%;height:100%;object-fit:cover;border-radius:50%" onerror="this.replaceWith('${c[1]}')">`:c[1]}</i>${c[0]}</div>`).join("");
+  document.querySelectorAll(".cat").forEach(el=>el.onclick=()=>{
+    const k=el.dataset.cat;runSearch(k,products.filter(p=>p.category===k));
+  });
+  $("sCat").innerHTML=CATS.map(c=>`<option>${c[0]}</option>`).join("");
+}
+function renderHome(){
+  const disc=[...products].sort((a,b)=>discount(b)-discount(a));
+  $("deals").innerHTML=disc.slice(0,8).map(p=>`<div class="deal">${pcard(p)}</div>`).join("")||emptyBox();
+  $("flash").innerHTML=disc.slice(2,10).map(p=>pcard(p)).join("");
+  const rk=CATS.map(c=>[c[0],products.find(p=>p.category===c[0])]).filter(x=>x[1]);
+  $("ranking").innerHTML=rk.map(([c,p])=>`<div class="rank" data-cat="${c}">${c}<div class="pimg">${p.img?`<img src="${p.img}">`:esc(p.emoji||"🛍️")}</div></div>`).join("");
+  document.querySelectorAll(".rank").forEach(el=>el.onclick=()=>runSearch(el.dataset.cat,products.filter(p=>p.category===el.dataset.cat)));
+  const tabs=["All",...CATS.map(c=>c[0])];
+  $("ftabs").innerHTML=tabs.map(t=>`<button type="button" class="${t===curForTab?"on":""}" data-t="${t}">${t}</button>`).join("");
+  document.querySelectorAll("#ftabs button").forEach(b=>b.onclick=()=>{curForTab=b.dataset.t;renderHome()});
+  const list=curForTab==="All"?products:products.filter(p=>p.category===curForTab);
+  $("forYou").innerHTML=list.map(p=>pcard(p)).join("")||"";
+  if(!list.length) $("forYou").innerHTML=`<div class="empty" style="grid-column:1/3">No products here yet.</div>`;
+}
+const discount=p=>p.oldPrice&&p.oldPrice>p.price?(1-p.price/p.oldPrice):0;
+const emptyBox=()=>`<div class="empty">No products yet. Be the first to sell!</div>`;
+$("moreDeals").onclick=()=>runSearch("Daily Deals",[...products].sort((a,b)=>discount(b)-discount(a)));
+$("collect").onclick=()=>toast("Vouchers collected ✓");
+
+/* flash sale countdown (to midnight) */
+setInterval(()=>{
+  const n=new Date(),e=new Date(n);e.setHours(24,0,0,0);
+  let s=Math.floor((e-n)/1000);
+  const h=String(Math.floor(s/3600)).padStart(2,"0"),m=String(Math.floor(s%3600/60)).padStart(2,"0"),sc=String(s%60).padStart(2,"0");
+  $("timer").innerHTML=`<span>${h}</span>:<span>${m}</span>:<span>${sc}</span>`;
+},1000);
+
+/* ---------------- load products ---------------- */
+async function loadProducts(){
+  let real=[];
+  try{
+    const snap=await getDocs(query(collection(db,"products"),orderBy("createdAt","desc"),limit(300)));
+    snap.forEach(d=>real.push({id:d.id,...d.data()}));
+  }catch(err){
+    console.error(err);
+    notice("Could not load products. Check your Firestore rules.");
+  }
+    products=real.length?real:DEMO;
+    /* security clean */
+  const okImg=s=>typeof s==="string"&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(s)?s:"";
+  products.forEach(p=>{
+    p.img=okImg(p.img);
+    p.imgs=Array.isArray(p.imgs)?p.imgs.map(okImg).filter(Boolean):[];
+    for(const k of ["price","oldPrice","offerPrice","offerEnd"])p[k]=Number(p[k])||0;
+  });
+  applyOffers();
+  window.allProducts=products;
+  products=products.filter(p=>!p.stopped);
+  byId={};window.allProducts.forEach(p=>byId[p.id]=p);
+  renderHome();
+}
+
+/* ---------------- text search (typo tolerant) ---------------- */
+function lev(a,b){
+  const m=a.length,n=b.length;if(!m)return n;if(!n)return m;
+  let prev=Array.from({length:n+1},(_,i)=>i);
+  for(let i=1;i<=m;i++){
+    const cur=[i];
+    for(let j=1;j<=n;j++)
+      cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));
+    prev=cur;
+  }
+  return prev[n];
+}
+const norm=s=>String(s||"").toLowerCase().replace(/[^\p{L}\p{N}\s]/gu," ").split(/\s+/).filter(Boolean);
+function score(p,tokens){
+  const words=norm(p.title+" "+p.category+" "+(p.desc||""));
+  let total=0;
+  for(const t of tokens){
+    let best=0;
+    for(const w of words){
+      let s=0;
+      if(w===t)s=3;
+      else if(w.includes(t)||t.includes(w)&&w.length>2)s=2;
+      else{
+        const d=lev(t,w),r=1-d/Math.max(t.length,w.length);
+        if(t.length>2&&r>=0.6)s=r*2;
+      }
+      if(s>best)best=s;
+    }
+    total+=best;
+  }
+  return total/tokens.length;
+}
+function textSearch(text){
+  const tokens=norm(text);
+  if(!tokens.length)return [];
+  return products.map(p=>[p,score(p,tokens)]).filter(x=>x[1]>=0.9).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
+}
+function runSearch(title,list,extraFn){
+  $("sTitle").textContent=title;
+  $("sGrid").innerHTML=list.length?list.map(p=>pcard(p,extraFn?extraFn(p):"")).join(""):
+    `<div class="empty" style="grid-column:1/3"><div class="e">🔍</div>No matching products found.</div>`;
+  show("search");
+}
+function doSearch(){
+  const t=$("q").value.trim();
+  if(!t){toast("Type something to search");return}
+  runSearch(`Results for “${t}”`,textSearch(t));
+}
+$("goBtn").onclick=doSearch;
+$("q").addEventListener("keydown",e=>{if(e.key==="Enter")doSearch()});
+
+/* ---------------- image helpers ---------------- */
+function loadImg(src){
+  return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src;});
+}
+function fileToDataURL(file){
+  return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(file);});
+}
+async function compress(file,max=600,q=0.72){
+  const img=await loadImg(await fileToDataURL(file));
+  const k=Math.min(1,max/Math.max(img.width,img.height));
+  const c=document.createElement("canvas");
+  c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+  c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+  return c.toDataURL("image/jpeg",q);
+}
+/* visual fingerprint: 64-bit difference hash + 64-bin colour histogram */
+function fingerprint(img){
+  const c=document.createElement("canvas");c.width=9;c.height=8;
+  const x=c.getContext("2d");x.drawImage(img,0,0,9,8);
+  const d=x.getImageData(0,0,9,8).data;
+  let bits="";
+  const g=(px,py)=>{const i=(py*9+px)*4;return d[i]*.3+d[i+1]*.59+d[i+2]*.11};
+  for(let py=0;py<8;py++)for(let px=0;px<8;px++)bits+=g(px,py)>g(px+1,py)?"1":"0";
+  const c2=document.createElement("canvas");c2.width=32;c2.height=32;
+  const x2=c2.getContext("2d");x2.drawImage(img,0,0,32,32);
+  const e=x2.getImageData(0,0,32,32).data;
+  const hist=new Array(64).fill(0);
+  for(let i=0;i<e.length;i+=4)hist[(e[i]>>6)*16+(e[i+1]>>6)*4+(e[i+2]>>6)]++;
+  const sum=hist.reduce((a,b)=>a+b,0);
+  return {bits,hist:hist.map(v=>v/sum)};
+}
+function similarity(a,b){
+  let h=0;for(let i=0;i<64;i++)if(a.bits[i]!==b.bits[i])h++;
+  let inter=0;for(let i=0;i<64;i++)inter+=Math.min(a.hist[i],b.hist[i]);
+  return 0.4*(1-h/64)+0.6*inter;
+}
+const fpCache={};
+async function productFP(p){
+  if(!p.img)return null;
+  if(fpCache[p.id])return fpCache[p.id];
+  try{fpCache[p.id]=fingerprint(await loadImg(p.img));}catch(e){return null}
+  return fpCache[p.id];
+}
+
+$("camBtn").onclick=()=>$("imgFile").click();
+$("imgFile").onchange=async e=>{
+  const f=e.target.files[0];e.target.value="";
+  if(!f)return;
+  toast("Finding similar products...");
+  try{
+    const img=await loadImg(await fileToDataURL(f));
+    const mine=fingerprint(img);
+    const scored=[];
+    for(const p of products){
+      const fp=await productFP(p);
+      if(fp)scored.push([p,similarity(mine,fp)]);
+    }
+    scored.sort((a,b)=>b[1]-a[1]);
+    const top=scored.slice(0,20);
+    const map={};top.forEach(([p,s])=>map[p.id]=s);
+    runSearch("Similar to your photo",top.map(x=>x[0]),p=>`<span class="match">${Math.round(map[p.id]*100)}% match</span>`);
+    if(!scored.length)notice("No products with photos yet to compare.","error");
+  }catch(err){notice("Could not read this image.")}
+};
+
+/* ---------------- product detail ---------------- */
+function openProduct(id){
+const _b=byId[id];if(_b&&_b.stopped){openBanned(_b);return}
+  const p=byId[id];if(!p)return;
+  curProd=id;
+  const off=discount(p)?Math.round(discount(p)*100):0;
+  const imgs=(p.imgs&&p.imgs.length?p.imgs:(p.img?[p.img]:[])).filter(Boolean);
+  $("sheet").innerHTML=`<button class="close" id="xClose" type="button">✕</button>
+    <div class="pimg" id="mainImg">${imgs[0]?`<img src="${imgs[0]}">`:esc(p.emoji||"🛍️")}</div>
+    ${imgs.length>1?`<div class="thumbs">${imgs.map((s,i)=>`<img src="${s}" class="${i?"":"on"}">`).join("")}</div>`:""}
+    <h2>${esc(p.title)}</h2>
+    ${p.offerOn?`<div class="offbox">🔥 Offer ends in <b class="cd" data-end="${p.offerEnd}">${fmtLeft(p.offerEnd-Date.now())}</b><br><small>After that the price will be ${taka(p.regular)}</small></div>`:""}
+    <div><span class="big">${taka(p.price)}</span> ${off?`<s style="color:#aaa">${taka(p.oldPrice)}</s> <b style="color:#ef4b0a">-${off}%</b>`:""}</div>
+    <p class="d">${esc(p.desc||"")}</p>
+    <p class="d">📂 ${esc(p.category||"")} &nbsp;•&nbsp; 🏪 ${esc(p.sellerName||"Seller")}</p>
+    <div class="row2"><button class="ghost" id="addC" type="button">ADD TO CART</button><button class="primary" id="buyN" type="button">BUY NOW</button></div>`;
+  $("modal").classList.remove("hidden");
+  $("xClose").onclick=closeModal;
+  $("sheet").querySelectorAll(".thumbs img").forEach(t=>t.onclick=()=>{
+    $("mainImg").innerHTML=`<img src="${t.src}">`;
+    $("sheet").querySelectorAll(".thumbs img").forEach(x=>x.classList.toggle("on",x===t));
+  });
+  $("addC").onclick=()=>{addCart(id);closeModal()};
+  $("buyN").onclick=()=>{addCart(id);closeModal();show("cart")};
+  if(p.sellerId&&user&&p.sellerId===user.uid){
+  $("sheet").querySelector(".row2").innerHTML=`<button class="primary" id="editP" type="button">✏️ EDIT PRODUCT</button>`;
+  $("editP").onclick=()=>openEdit(id);
+  }
+}
+function closeModal(){$("modal").classList.add("hidden")}
+$("modal").onclick=e=>{if(e.target.id==="modal")closeModal()};
+
+/* ---------------- cart ---------------- */
+const cartKey=()=>"sm_cart_"+(user?user.uid:"x");
+function saveCart(){try{localStorage.setItem(cartKey(),JSON.stringify(cart))}catch(e){}updBadge()}
+function loadCart(){try{cart=JSON.parse(localStorage.getItem(cartKey()))||[]}catch(e){cart=[]}updBadge()}
+function updBadge(){
+  const n=cart.reduce((a,c)=>a+c.qty,0);
+  $("cartBadge").textContent=n;$("cartBadge").classList.toggle("hidden",!n);
+}
+function addCart(id){
+if(byId[id]&&byId[id].stopped){toast("This product is not available");return}
+const pp=byId[id];if(pp&&user&&pp.sellerId===user.uid){toast("You cannot order your own product");return}
+const c=cart.find(x=>x.id===id);
+if(c)c.qty++;else cart.push({id,qty:1});
+ saveCart();toast("Added to cart ✓");
+}
+function renderCart(){
+  const items=cart.map(c=>({...c,p:byId[c.id]})).filter(x=>x.p);
+  if(!items.length){
+    $("cartBox").innerHTML=`<div class="empty"><div class="e">🛒</div>Your cart is empty.<br><br><button class="primary" id="cShop" type="button">Continue Shopping</button></div>`;
+    $("cShop").onclick=()=>show("home");return;
+  }
+  const total=items.reduce((a,x)=>a+x.p.price*x.qty,0);
+  $("cartBox").innerHTML=`<h3 style="margin-bottom:6px">My Cart</h3>`+items.map(x=>`
+    <div class="crow"><div class="pimg">${x.p.img?`<img src="${x.p.img}">`:esc(x.p.emoji||"🛍️")}</div>
+    <div class="mid"><div>${esc(x.p.title)}</div><b style="color:#f47716">${taka(x.p.price)}</b>
+    <div class="qty"><button data-m="${esc(x.id)}" type="button">−</button><span>${x.qty}</span><button data-p="${esc(x.id)}" type="button">+</button></div></div>
+    <button class="del" data-d="${esc(x.id)}" type="button">🗑</button></div>`).join("")+`
+    <div class="total"><span>Total</span><span>${taka(total)}</span></div>
+    <p style="font-size:12px;color:#888;margin-bottom:10px"><b style="color:#d63031">*</b> Required</p>
+    <div class="field"><label>Division <b style="color:#d63031">*</b></label><input id="oDiv" type="text" autocomplete="off"></div>
+    <div class="field"><label>Camp <b style="color:#d63031">*</b></label><input id="oCamp" type="text" autocomplete="off"></div>
+    <div class="field"><label>Block <b style="color:#d63031">*</b></label><input id="oBlock" type="text" autocomplete="off"></div>
+    <div class="field"><label>Sub Block <b style="color:#d63031">*</b></label><input id="oSub" type="text" autocomplete="off"></div>
+    <div class="field"><label>Mobile Number <b style="color:#d63031">*</b></label><input id="oPhone" type="tel" value="${esc(profile.phone||"")}"></div>
+    <div class="field"><label>Receiver Mobile Number (optional)</label><input id="oPhone2" type="tel"></div>
+    <div class="field" style="margin-bottom:6px"><label>Payment Method <b style="color:#d63031">*</b></label></div>
+    <div class="paym" id="payBtns">
+    <button type="button" data-m="COD" class="on"><span class="ci">💵</span>Cash on Delivery</button>
+    <button type="button" data-m="bKash"><img src="https://i.postimg.cc/QxNjqSxw/file-000000001fc482118ed200293aca0ce0.png" alt="">bKash</button>
+    <button type="button" data-m="Nagad"><img src="https://i.postimg.cc/R0tm0DX3/file-000000000ec88211b25b306bb2cc8bda.png" alt="">Nagad</button>
+    <button type="button" data-m="Rocket"><img src="https://i.postimg.cc/GmHrW2Df/file-00000000ba2c821191e2bfd4b11c5343.png" alt="">Rocket</button>
+    </div>
+    <input type="hidden" id="oPay" value="COD">
+    <div id="payBox" class="payinfo hidden">
+     <div class="payamt">Please <b>Send Money</b> exactly <b style="font-size:18px;color:#d63b00">${taka(total)}</b> to this <b id="payName">bKash</b> number:</div>
+    <div class="paynum"><b>01821039596</b><button type="button" id="payCopy" class="copy">COPY</button></div>
+    <div class="field"><label>Number you sent from <b style="color:#d63031">*</b></label><input id="oFrom" type="tel"></div>
+    <div class="field" style="margin-bottom:0"><label>Transaction ID (TrxID) <b style="color:#d63031">*</b></label><input id="oTrx" type="text" autocomplete="off"></div>
+    </div>
+    <div id="ckMsg"></div>
+    <button class="primary" id="placeBtn" type="button">PLACE ORDER</button>`;
+    $("cartBox").querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{const c=cart.find(x=>x.id===b.dataset.m);c.qty--;if(c.qty<1)cart=cart.filter(x=>x!==c);saveCart();renderCart()});
+    $("cartBox").querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{cart.find(x=>x.id===b.dataset.p).qty++;saveCart();renderCart()});
+    $("cartBox").querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{cart=cart.filter(x=>x.id!==b.dataset.d);saveCart();renderCart()});
+      document.querySelectorAll("#payBtns button").forEach(b=>b.onclick=()=>{
+    document.querySelectorAll("#payBtns button").forEach(x=>x.classList.toggle("on",x===b));
+    const m=b.dataset.m;$("oPay").value=m;
+    $("payBox").classList.toggle("hidden",m==="COD");$("payName").textContent=m;
+  });
+  $("payCopy").onclick=()=>{try{navigator.clipboard.writeText("01821039596")}catch(e){}toast("Number copied ✓")};
+  $("placeBtn").onclick=async()=>{
+    const division=$("oDiv").value.trim(),camp=$("oCamp").value.trim(),
+    block=$("oBlock").value.trim(),subBlock=$("oSub").value.trim(),
+    phone=$("oPhone").value.trim(),phone2=$("oPhone2").value.trim();
+    const method=$("oPay").value;
+    let payFrom="",trx="";
+    const ck=$("ckMsg");
+    if(!division||!camp||!block||!subBlock){ck.innerHTML=`<div class="msg error">Please fill all fields marked with *</div>`;return}
+    if(phone.length<8){ck.innerHTML=`<div class="msg error">Enter your mobile number.</div>`;return}
+    if(method!=="COD"){
+      payFrom=$("oFrom").value.trim();trx=$("oTrx").value.trim().toUpperCase();
+      if(payFrom.length<8||trx.length<6){ck.innerHTML=`<div class="msg error">Enter the number you sent from and the Transaction ID.</div>`;return}
+      if(!/^[A-Z0-9]+$/.test(trx)){ck.innerHTML=`<div class="msg error">Transaction ID can only have letters and numbers.</div>`;return}
+    }
+    const address=`Division: ${division}, Camp: ${camp}, Block: ${block}, Sub Block: ${subBlock}`;
+    const btn=$("placeBtn");btn.disabled=true;btn.textContent="Please wait...";
+    if(method!=="COD"){
+      try{await setDoc(doc(db,"trx",method+"_"+trx),{uid:user.uid,at:Date.now()})}
+      catch(err){
+        ck.innerHTML=`<div class="msg error">This Transaction ID was already used or is not valid.</div>`;
+        btn.disabled=false;btn.textContent="PLACE ORDER";return;
+      }
+    }
+    try{
+      await addDoc(collection(db,"orders"),{
+        uid:user.uid,buyerName:profile.fullName||user.displayName||"",buyerEmail:user.email,
+        phone,phone2,division,camp,block,subBlock,address,
+        payment:method,payFrom,trx,payStatus:method==="COD"?"cod":"pending",
+        status:"pending",total,createdAt:Date.now(),
+        items:items.map(x=>({id:x.id,title:x.p.title,price:x.p.price,qty:x.qty,sellerId:x.p.sellerId||null}))
+      });
+      cart=[];saveCart();
+      $("cartBox").innerHTML=`<div class="empty"><div class="e">🎉</div><b>Order placed!</b><br>${method==="COD"?"We will contact you soon.":"Your payment is under review."}<br><br><button class="primary" id="vo" type="button">View My Orders</button></div>`;
+      $("vo").onclick=()=>showOrders("all");
+    }catch(err){
+      ck.innerHTML=`<div class="msg error">Could not place order. Check your Firestore rules.</div>`;
+      btn.disabled=false;btn.textContent="PLACE ORDER";
+    }
+  };
+}
+
+/* ---------------- account ---------------- */
+function fillAccount(){
+  const name=profile.fullName||user.displayName||"ShopMart Member";
+  $("pName").textContent=name;$("pEmail").textContent=user.email||"";
+  $("avatar").textContent=name.trim().charAt(0).toUpperCase()||"S";
+  refreshSeller();
+}
+$("logoutBtn").onclick=async()=>{
+  const b=$("logoutBtn");b.disabled=true;b.textContent="Please wait...";
+  try{await signOut(auth)}catch(e){b.disabled=false;b.textContent="LOG OUT"}
+};
+
+/* ---------------- orders ---------------- */
+async function showOrders(filter){
+  show("orders");
+  $("oTitle").textContent=filter==="all"?"My Orders":"Orders: "+filter;
+  $("oList").innerHTML=`<div class="empty">Loading...</div>`;
+  try{
+    const snap=await getDocs(query(collection(db,"orders"),where("uid","==",user.uid)));
+    let list=[];snap.forEach(d=>list.push({id:d.id,...d.data()}));
+    list.sort((a,b)=>b.createdAt-a.createdAt);
+    if(filter!=="all")list=list.filter(o=>o.status===filter);
+    list=list.filter(o=>!(o.status==="cancelled"&&o.cancelledBy==="customer"));
+    $("oList").innerHTML=list.length?list.map(o=>`<div class="card" style="margin:8px 0">
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:#888"><span>#${esc(o.id.slice(0,8))}</span><b style="color:#f47716;text-transform:uppercase">${esc(o.status)}</b></div>
+      ${o.items.map(i=>`<div style="font-size:13px;margin-top:6px">${esc(i.title)} × ${i.qty}</div>`).join("")}
+      <div style="font-size:12px;color:#666;margin-top:6px">${esc(o.address||"")}<br>Phone: ${esc(o.phone||"")}${o.phone2?" / "+esc(o.phone2):""}</div>
+      <div style="font-size:12px;margin-top:6px;color:#555">💳 ${esc(o.payment||"COD")}${o.payStatus==="pending"?" • <b style='color:#d63b00'>Payment under review</b>":o.payStatus==="confirmed"?" • <b style='color:#168348'>Payment confirmed ✓</b>":o.payStatus==="rejected"?" • <b style='color:#d63031'>Payment rejected</b>":""}</div>
+      <div style="margin-top:8px;font-weight:bold">Total: ${taka(o.total)}</div>
+      ${cancelBox(o)}
+      <div style="font-size:11px;color:#999;margin-top:4px">${new Date(o.createdAt).toLocaleString()}</div></div>`).join("")
+      :`<div class="empty"><div class="e">🧾</div>No orders here.</div>`;
+  }catch(err){$("oList").innerHTML=`<div class="msg error">Could not load orders. Check your Firestore rules.</div>`}
+}
+document.querySelectorAll("[data-ord]").forEach(el=>el.onclick=()=>showOrders(el.dataset.ord));
+$("mOrders").onclick=()=>showOrders("all");
+  /* ---------------- cancel order (10 hours) ---------------- */
+const CANCEL_MS=10*60*60*1000;
+const orderMap={};
+function cancelBox(o){
+  orderMap[o.id]=o;
+  const end=(o.createdAt||0)+CANCEL_MS;
+  if(o.status!=="pending"||end<=Date.now())return "";
+  return `<div class="cbox" data-end="${end}">
+    <div style="font-size:12px;color:#d63b00;font-weight:bold;margin-top:8px">⏱ Cancel available for <span class="ct">${fmtLeft(end-Date.now())}</span></div>
+    <button type="button" class="ghost ocBtn" data-oid="${esc(o.id)}" style="width:100%;height:42px;margin-top:8px">CANCEL ORDER</button></div>`;
+}
+setInterval(()=>{
+  const now=Date.now();
+  document.querySelectorAll(".cbox").forEach(b=>{
+    const left=Number(b.dataset.end)-now;
+    if(left<=0)b.remove();
+    else b.querySelector(".ct").textContent=fmtLeft(left);
+  });
+},1000);
+document.addEventListener("click",e=>{
+  const b=e.target.closest(".ocBtn");
+  if(b)openCancel(b.dataset.oid);
+});
+function openCancel(id){
+  const o=orderMap[id];if(!o)return;
+  const reasons=["Delivery charge is too high","Price is too high","Seller behavior was bad","Did not like the product","Others"];
+  openSheet(`<h2>Cancel Order</h2>
+  <p class="d">Please tell us why you want to cancel this order.</p>
+  <div class="field"><label>Reason <b style="color:#d63031">*</b></label>
+  ${reasons.map(r=>`<label style="display:flex;align-items:center;gap:10px;font-weight:normal;padding:11px 0;border-bottom:1px solid #eee"><input type="radio" name="cr" value="${r}" style="width:auto"> ${r}</label>`).join("")}
+  </div>
+  <div class="field hidden" id="crOtherBox"><label>Write your reason <b style="color:#d63031">*</b></label><textarea id="crOther" rows="3"></textarea></div>
+  <div id="crMsg"></div>
+  <div class="row2"><button class="ghost" id="crBack" type="button">KEEP ORDER</button><button class="primary" id="crGo" type="button">CANCEL ORDER</button></div>`);
+  const upd=()=>{const c=document.querySelector('input[name="cr"]:checked');$("crOtherBox").classList.toggle("hidden",!(c&&c.value==="Others"))};
+  document.querySelectorAll('input[name="cr"]').forEach(r=>r.onchange=upd);
+  $("crBack").onclick=closeModal;
+  $("crGo").onclick=async()=>{
+    const c=document.querySelector('input[name="cr"]:checked'),m=$("crMsg");
+    if(!c){m.innerHTML=`<div class="msg error">Please select a reason.</div>`;return}
+    const note=$("crOther").value.trim();
+    if(c.value==="Others"&&note.length<3){m.innerHTML=`<div class="msg error">Please write your reason.</div>`;return}
+    if(Date.now()>=(o.createdAt||0)+CANCEL_MS){m.innerHTML=`<div class="msg error">Cancel time is over.</div>`;return}
+    const b=$("crGo");b.disabled=true;b.textContent="Please wait...";
+    try{
+      await setDoc(doc(db,"orders",id),{
+        status:"cancelled",cancelReason:c.value,cancelNote:c.value==="Others"?note:"",
+        cancelledBy:"customer",cancelledAt:Date.now()
+      },{merge:true});
+      closeModal();toast("Order cancelled ✓");showOrders("all");
+    }catch(err){
+      console.error(err);
+      m.innerHTML=`<div class="msg error">Could not cancel. Check your Firestore rules.</div>`;
+      b.disabled=false;b.textContent="CANCEL ORDER";
+    }
+  };
+}
+/* ---------------- seller application ---------------- */
+let sellerStatus="none";
+let sellerWarn="",sellerBlock="",sellerReq="";
+let sellerWarnAt=0,sellerReply="",sellerReplyAt=0;
+async function refreshSeller(){
+  try{
+    const s=await getDoc(doc(db,"sellerApplications",user.uid));
+    const d=s.exists()?s.data():{};
+    sellerStatus=s.exists()?(d.status||"pending"):"none";
+    sellerWarn=(d.warning&&d.warning.text)||"";
+    sellerWarnAt=(d.warning&&d.warning.at)||0;
+    sellerReply=(d.warnReply&&d.warnReply.text)||"";
+    sellerReplyAt=(d.warnReply&&d.warnReply.at)||0;
+    sellerBlock=d.blockReason||"";
+    sellerReq=(d.request&&d.request.text)||"";
+     window.sellerCode=(s.exists()&&d.sellerCode)||"";
+    if($("pSid")){
+      $("pSid").textContent=window.sellerCode?"Profile ID: "+window.sellerCode:"";
+      $("pSid").classList.toggle("hidden",!window.sellerCode);
+    }
+  }catch(e){sellerStatus="none";sellerWarn="";sellerWarnAt=0;sellerReply="";sellerReplyAt=0;sellerBlock="";sellerReq=""}
+  const lbl={none:"📝 Apply to Sell",pending:"⏳ Application Pending",rejected:"❌ Rejected (Apply Again)",approved:"🏪 Sell a Product",blocked:"🚫 Blocked (Send Request)"}[sellerStatus];
+  $("mSell").innerHTML=lbl+" <span>›</span>";
+  renderWarnBox();
+}
+function renderWarnBox(){
+  let box=$("warnBox");
+  if(!box){box=document.createElement("div");box.id="warnBox";document.querySelector("#v-account .prof").after(box)}
+  const nb=document.querySelector('nav button[data-go="account"]');
+  let dot=$("warnDot");
+  const needs=!!sellerWarn||sellerStatus==="blocked";
+  if(needs&&!dot){dot=document.createElement("span");dot.id="warnDot";dot.className="badge";dot.textContent="!";nb.appendChild(dot)}
+  if(!needs&&dot)dot.remove();
+  let h="";
+  if(sellerWarn){
+    h+=`<div style="background:linear-gradient(135deg,#e53935,#b71c1c);color:#fff;border-radius:18px;padding:18px;margin-top:10px;box-shadow:0 6px 18px #b71c1c55">
+      <div style="font-size:24px;font-weight:900;letter-spacing:1px">⚠️ WARNING FROM ADMIN</div>
+      <div style="font-size:16px;line-height:1.5;margin:10px 0;background:#ffffff22;border-radius:10px;padding:10px;overflow-wrap:anywhere">${esc(sellerWarn)}</div>
+      <div style="font-size:11px;opacity:.85">${sellerWarnAt?new Date(sellerWarnAt).toLocaleString():""}</div>
+      ${sellerReply?`<div style="margin-top:10px;background:#fff;color:#333;border-radius:10px;padding:10px;font-size:13px"><b>Your reply</b> (${new Date(sellerReplyAt).toLocaleString()})<br>${esc(sellerReply)}<br><span style="color:#b71c1c;font-size:11px">Admin will review your reply.</span></div>`
+      :`<textarea id="wrText" rows="3" placeholder="Write your reply to admin..." style="width:100%;margin-top:10px;padding:10px;border:0;border-radius:10px;outline:none"></textarea>
+        <div id="wrMsg"></div>
+        <button id="wrBtn" type="button" style="width:100%;height:44px;margin-top:8px;border:0;border-radius:10px;background:#fff;color:#b71c1c;font-weight:bold">SEND REPLY</button>`}
+    </div>`;
+  }
+  if(sellerStatus==="blocked"){
+    h+=`<div style="background:linear-gradient(135deg,#333,#000);color:#fff;border-radius:18px;padding:18px;margin-top:10px">
+      <div style="font-size:22px;font-weight:900">🚫 SELLING BLOCKED</div>
+      <div style="font-size:15px;margin-top:8px;overflow-wrap:anywhere">${esc(sellerBlock||"Contact admin.")}</div>
+      <div style="font-size:12px;opacity:.8;margin-top:8px">Tap "Blocked (Send Request)" below to ask admin.</div></div>`;
+  }
+  box.innerHTML=h;
+  const wb=$("wrBtn");if(wb)wb.onclick=sendWarnReply;
+}
+async function sendWarnReply(){
+  const t=$("wrText").value.trim(),m=$("wrMsg");
+  if(t.length<3){m.innerHTML=`<div class="msg error">Please write your reply.</div>`;return}
+  const b=$("wrBtn");b.disabled=true;b.textContent="Please wait...";
+  try{
+    await setDoc(doc(db,"sellerApplications",user.uid),{warnReply:{text:t,at:Date.now()}},{merge:true});
+    await refreshSeller();toast("Reply sent ✓");
+  }catch(err){
+    console.error(err);
+    m.innerHTML=`<div class="msg error">Could not send. Try again.</div>`;
+    b.disabled=false;b.textContent="SEND REPLY";
+  }
+}
+function openBlocked(){
+  openSheet(`<h2>Selling Blocked</h2>
+  <p class="d">Your seller account has been blocked by admin.${sellerBlock?" Reason: "+esc(sellerBlock):""}</p>
+  ${sellerReq?`<p class="d"><b>Your request is under review.</b> Admin will contact you.</p>`:`
+  <div class="field"><label>Why should admin allow you to sell again? <b style="color:#d63031">*</b></label><textarea id="rqText" rows="3"></textarea></div>
+  <div id="rqMsg"></div>
+  <button class="primary" id="rqBtn" type="button">SEND REQUEST</button>`}`);
+  if(sellerReq)return;
+  $("rqBtn").onclick=async()=>{
+    const t=$("rqText").value.trim();
+    if(t.length<5){$("rqMsg").innerHTML=`<div class="msg error">Please write your request.</div>`;return}
+    const b=$("rqBtn");b.disabled=true;b.textContent="Please wait...";
+    try{
+      await setDoc(doc(db,"sellerApplications",user.uid),{request:{text:t,at:Date.now()}},{merge:true});
+      await refreshSeller();
+      openSheet(`<h2>Request Sent ✓</h2><p class="d">Admin will review your request and contact you.</p>`);
+    }catch(err){
+      console.error(err);
+      $("rqMsg").innerHTML=`<div class="msg error">Could not send. Try again.</div>`;
+      b.disabled=false;b.textContent="SEND REQUEST";
+    }
+  };
+}
+function openSheet(html){
+  $("sheet").innerHTML=`<button class="close" id="xClose" type="button">✕</button>`+html;
+  $("modal").classList.remove("hidden");$("xClose").onclick=closeModal;
+}
+function openApply(){
+  openSheet(`<h2>Apply to Sell</h2>
+  <p class="d">Only verified shop owners can upload products. Submit your details and documents. Admin will review and contact you.</p>
+  <div class="field"><label>Shop Name <b style="color:#d63031">*</b></label><input id="aShop" type="text"></div>
+  <div class="field"><label>Shop Address <b style="color:#d63031">*</b></label><input id="aAddr" type="text"></div>
+  <div class="field"><label>Mobile Number <b style="color:#d63031">*</b></label><input id="aPhone" type="tel" value="${esc(profile.phone||"")}"></div>
+  <div class="field"><label>NID Number <b style="color:#d63031">*</b></label><input id="aNid" type="text" inputmode="numeric"></div>
+  <div class="field"><label>Trade License Number (optional)</label><input id="aLic" type="text"></div>
+  <div class="field"><label>NID Front Photo <b style="color:#d63031">*</b></label><input id="aF1" type="file" accept="image/*"></div>
+  <div class="field"><label>NID Back Photo <b style="color:#d63031">*</b></label><input id="aF2" type="file" accept="image/*"></div>
+  <div class="field"><label>Shop Photo <b style="color:#d63031">*</b></label><input id="aF3" type="file" accept="image/*"></div>
+  <div class="field"><label>Trade License Photo (optional)</label><input id="aF4" type="file" accept="image/*"></div>
+  <div id="aMsg"></div>
+  <button class="primary" id="aBtn" type="button">SUBMIT APPLICATION</button>`);
+  $("aBtn").onclick=async()=>{
+    const shop=$("aShop").value.trim(),addr=$("aAddr").value.trim(),phone=$("aPhone").value.trim(),nid=$("aNid").value.trim(),lic=$("aLic").value.trim();
+    const f1=$("aF1").files[0],f2=$("aF2").files[0],f3=$("aF3").files[0],f4=$("aF4").files[0],m=$("aMsg");
+    if(shop.length<2||addr.length<5||phone.length<8||nid.length<8){m.innerHTML=`<div class="msg error">Please fill in all required fields.</div>`;return}
+    if(!f1||!f2||!f3){m.innerHTML=`<div class="msg error">NID front, NID back and shop photo are required.</div>`;return}
+    const b=$("aBtn");b.disabled=true;b.textContent="Please wait...";
+    try{
+      const docs={nidFront:await compress(f1,700,0.55),nidBack:await compress(f2,700,0.55),shop:await compress(f3,700,0.55)};
+      if(f4)docs.license=await compress(f4,700,0.55);
+      await setDoc(doc(db,"sellerApplications",user.uid),{
+      uid:user.uid,name:profile.fullName||user.displayName||"",email:user.email||"",
+      shopName:shop,address:addr,phone,nidNumber:nid,licenseNumber:lic,documents:docs,status:"pending",createdAt:Date.now()
+      });
+      await refreshSeller();
+      openSheet(`<h2>Application Sent ✓</h2><p class="d">Admin will review your documents and contact you soon.</p>`);
+    }catch(err){
+      console.error(err);
+      m.innerHTML=`<div class="msg error">Could not submit. Check your photos or Firestore rules.</div>`;
+      b.disabled=false;b.textContent="SUBMIT APPLICATION";
+    }
+  };
+}
+$("mSell").onclick=async()=>{
+  await refreshSeller();
+  if(sellerStatus==="approved"){show("sell");return}
+  if(sellerStatus==="blocked"){openBlocked();return}
+  if(sellerStatus==="pending"){openSheet(`<h2>Application Pending</h2><p class="d">Your seller application is under review. Admin will contact you soon.</p>`);return}
+  openApply();
+};
+$("mMine").onclick=async()=>{
+  await refreshSeller();
+  const mine=[...products.filter(p=>p.sellerId===user.uid),...(window.allProducts||[]).filter(p=>p.sellerId===user.uid&&p.stopped)];
+  runSearch("My Products",mine);
+  if(sellerWarn)$("sGrid").insertAdjacentHTML("afterbegin",`<div class="msg error" style="grid-column:1/3;margin:0"><b>⚠️ Warning from Admin</b><br>${esc(sellerWarn)}</div>`);
+  if(sellerStatus==="blocked")$("sGrid").insertAdjacentHTML("afterbegin",`<div class="msg error" style="grid-column:1/3;margin:0"><b>🚫 Selling is blocked</b><br>${esc(sellerBlock||"Contact admin.")}</div>`);
+};
+
+/* ---------------- 17 digit product ID ---------------- */
+function makeProductId(){
+  const r=crypto.getRandomValues(new Uint32Array(1))[0]%10000;
+  return String(Date.now())+String(r).padStart(4,"0");
+}
+async function saveProduct(data){
+  for(let i=0;i<5;i++){
+    const pid=makeProductId();
+    const ref=doc(db,"products",pid);
+    const saved=await runTransaction(db,async t=>{
+      const s=await t.get(ref);
+      if(s.exists())return false;
+      t.set(ref,{...data,productId:pid});
+      return true;
+    });
+    if(saved)return {id:pid,...data,productId:pid};
+  }
+  throw new Error("Could not create a unique Product ID");
+}
+  /* ---------------- sell ---------------- */
+$("sellForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const title=$("sTitle2").value.trim(),price=Number($("sPrice").value),old=Number($("sOld").value)||0;
+  const f=$("sImg").files[0];
+  if(!f){notice("Please choose a product photo.");return}
+  if(title.length<3){notice("Enter the product name.");return}
+  if(!(price>0)){notice("Enter a valid price.");return}
+  let offerPrice=0,offerEnd=0;
+  if(!$("offerBox").classList.contains("hidden")){
+  offerPrice=Number($("sOfferPrice").value);offerEnd=new Date($("sOfferEnd").value).getTime();
+   if(!(offerPrice>0)||offerPrice>=price){notice("Offer price must be lower than the regular price.");return}
+   if(!offerEnd||offerEnd<=Date.now()){notice("Offer end time must be in the future.");return}
+  }
+  const btn=$("sBtn");btn.disabled=true;btn.textContent="Please wait...";
+  try{
+    const img=await compress(f);
+    const extra=[];
+    for(const idd of ["sImg2","sImg3","sImg4"]){const ff=$(idd).files[0];if(ff)extra.push(await compress(ff))}
+    const imgs=[img,...extra];
+    const fp=fingerprint(await loadImg(img));
+    const data={
+      title,category:$("sCat").value,price,oldPrice:old>price?old:0,desc:$("sDesc").value.trim(),
+      img,imgs,offerPrice,offerEnd,hash:fp.bits,sellerId:user.uid,sellerName:profile.fullName||user.displayName||"Seller",createdAt:Date.now()
+    };
+    const p=await saveProduct(data);
+    products=products.filter(x=>!x.demo);products.unshift(p);byId={};products.forEach(x=>byId[x.id]=x);
+    $("sellForm").reset();$("offerBox").classList.add("hidden");$("offerBtn").textContent="🔥 ADD OFFER";applyOffers();renderHome();
+    show("home");toast("Product published ✓");
+  }catch(err){
+    console.error(err);
+    notice("Could not publish. Photo may be too large or Firestore rules block writing.");
+  }finally{btn.disabled=false;btn.textContent="PUBLISH PRODUCT"}
+});
+/* ---------------- offers & gallery ---------------- */
+let curProd=null;
+document.head.insertAdjacentHTML("beforeend",`<style>
+.cdtag{display:block;margin-top:5px;background:#fff0e0;color:#d63b00;font-size:11px;font-weight:bold;padding:3px 6px;border-radius:6px}
+.thumbs{display:flex;gap:6px;margin-top:8px;overflow-x:auto}
+.thumbs img{width:58px;height:58px;object-fit:cover;border-radius:8px;border:2px solid transparent;cursor:pointer;flex-shrink:0}
+.thumbs img.on{border-color:#f47716}
+.offbox{background:#fff4e0;border:2px dashed #ef4b0a;border-radius:12px;padding:10px;margin:8px 0;color:#d63b00;font-size:14px}
+.offbox b{font-size:18px}
+</style>`);
+function applyOffers(){
+  const now=Date.now();
+  products.forEach(p=>{
+    if(p.regular===undefined)p.regular=p.price;
+    if(p.oldOrig===undefined)p.oldOrig=p.oldPrice||0;
+    p.offerOn=!!(p.offerPrice&&p.offerEnd&&now<p.offerEnd);
+    p.price=p.offerOn?p.offerPrice:p.regular;
+    p.oldPrice=p.offerOn?Math.max(p.regular,p.oldOrig):p.oldOrig;
+  });
+}
+function fmtLeft(ms){
+  let s=Math.max(0,Math.floor(ms/1000));
+  const d=Math.floor(s/86400);s%=86400;
+  const h=String(Math.floor(s/3600)).padStart(2,"0"),m=String(Math.floor(s%3600/60)).padStart(2,"0"),sc=String(s%60).padStart(2,"0");
+  return (d?d+"d ":"")+h+":"+m+":"+sc;
+}
+setInterval(()=>{
+  const now=Date.now();let expired=false;
+  document.querySelectorAll(".cd").forEach(el=>{
+    const left=Number(el.dataset.end)-now;
+    if(left<=0){expired=true;el.classList.remove("cd");el.textContent="Offer ended"}
+    else el.textContent=fmtLeft(left);
+  });
+  if(expired){
+    applyOffers();renderHome();
+    if(curProd&&!$("modal").classList.contains("hidden"))openProduct(curProd);
+    toast("An offer has ended");
+  }
+},1000);
+$("offerBtn").onclick=()=>{
+  const hid=$("offerBox").classList.toggle("hidden");
+  $("offerBtn").textContent=hid?"🔥 ADD OFFER":"✖ REMOVE OFFER";
+};
+  
+  /* ---------------- edit own product ---------------- */
+const toLocalInput=ms=>{const d=new Date(ms-new Date(ms).getTimezoneOffset()*60000);return d.toISOString().slice(0,19)};
+function openEdit(id){
+  const p=byId[id];if(!p||p.sellerId!==user.uid)return;
+  const regular=p.regular!==undefined?p.regular:p.price;
+  const oldP=p.oldOrig!==undefined?p.oldOrig:(p.oldPrice||0);
+  const offOn=p.offerPrice&&p.offerEnd&&p.offerEnd>Date.now();
+  $("sheet").innerHTML=`<button class="close" id="xClose" type="button">✕</button>
+    <h2>Edit Product</h2>
+    <div class="field"><label>Product Name</label><input id="eTitle" type="text" value="${esc(p.title)}"></div>
+    <div class="field"><label>Category</label><select id="eCat">${CATS.map(c=>`<option ${c[0]===p.category?"selected":""}>${c[0]}</option>`).join("")}</select></div>
+    <div class="field"><label>Regular Price (৳)</label><input id="ePrice" type="number" min="1" inputmode="numeric" value="${regular}"></div>
+    <div class="field"><label>Old Price (৳, optional)</label><input id="eOld" type="number" min="1" inputmode="numeric" value="${oldP||""}"></div>
+    <div class="field"><label>Description</label><textarea id="eDesc" rows="3">${esc(p.desc||"")}</textarea></div>
+    <div style="background:#fff4e0;border:2px dashed #ef4b0a;border-radius:12px;padding:12px;margin-bottom:13px">
+      <b style="color:#d63b00">🔥 Offer (leave both empty for no offer)</b>
+      <div class="field" style="margin-top:10px"><label>Offer Price (৳)</label><input id="eOfferPrice" type="number" min="1" inputmode="numeric" value="${offOn?p.offerPrice:""}"></div>
+      <div class="field" style="margin-bottom:0"><label>Offer ends on (date and time)</label><input id="eOfferEnd" type="datetime-local" step="1" value="${offOn?toLocalInput(p.offerEnd):""}"></div>
+    </div>
+    <div id="eMsg"></div>
+    <div class="row2"><button class="ghost" id="eCancel" type="button">CANCEL</button><button class="primary" id="eSave" type="button">SAVE CHANGES</button></div>`;
+  $("xClose").onclick=closeModal;
+  $("eCancel").onclick=closeModal;
+  $("eSave").onclick=async()=>{
+    const m=$("eMsg");
+    const title=$("eTitle").value.trim(),price=Number($("ePrice").value),old=Number($("eOld").value)||0;
+    const op=Number($("eOfferPrice").value)||0,oe=$("eOfferEnd").value?new Date($("eOfferEnd").value).getTime():0;
+    if(title.length<3){m.innerHTML=`<div class="msg error">Enter the product name.</div>`;return}
+    if(!(price>0)){m.innerHTML=`<div class="msg error">Enter a valid price.</div>`;return}
+    if(op||oe){
+      if(!(op>0)||op>=price||!oe||oe<=Date.now()){
+        m.innerHTML=`<div class="msg error">Offer needs a price lower than the regular price and an end time in the future.</div>`;return}
+    }
+    const data={title,category:$("eCat").value,price,oldPrice:old>price?old:0,desc:$("eDesc").value.trim(),offerPrice:op?op:0,offerEnd:op?oe:0};
+    const b=$("eSave");b.disabled=true;b.textContent="Please wait...";
+    try{
+      await setDoc(doc(db,"products",id),data,{merge:true});
+      Object.assign(p,data);p.regular=price;p.oldOrig=data.oldPrice;
+      applyOffers();renderHome();closeModal();toast("Product updated ✓");
+      if(!$("v-search").classList.contains("hidden")&&$("sTitle").textContent==="My Products")$("mMine").onclick();
+    }catch(err){
+      console.error(err);
+      m.innerHTML=`<div class="msg error">Could not save. Try again.</div>`;
+      b.disabled=false;b.textContent="SAVE CHANGES";
+    }
+  };
+}
+
+  function openBanned(p){
+  openSheet(`<h2>🚫 Product Banned</h2>
+  <div class="pimg" style="height:140px;aspect-ratio:auto;font-size:60px;opacity:.5">${p.img?`<img src="${p.img}">`:esc(p.emoji||"🛍️")}</div>
+  <h2 style="font-size:16px">${esc(p.title)}</h2>
+  <div style="background:#fff0f0;border:2px dashed #d63031;border-radius:12px;padding:12px;margin-top:10px;color:#d63031">
+    <b>Reason from admin:</b><br>${esc(p.stopReason||"No reason given.")}
+    <div style="font-size:11px;margin-top:6px;opacity:.8">${p.stoppedAt?new Date(p.stoppedAt).toLocaleString():""}</div>
+  </div>
+  <p class="d">Customers cannot see this product. Contact admin if you think this is a mistake.</p>`);
+}
+/* ---------------- auth guard ---------------- */
+let started=false;
+onAuthStateChanged(auth,async u=>{
+  if(!u){location.replace("index.html");return}
+  user=u;
+  $("hello").textContent="Hello, "+((u.displayName||"Member").split(" ")[0]);
+  try{
+    const s=await getDoc(doc(db,"users",u.uid));
+    if(s.exists())profile=s.data();
+  }catch(e){}
+  if(!started){
+    started=true;
+    renderBanner();renderCats();loadCart();refreshSeller(); 
+    await loadProducts();
+  }
+    try{
+    await getDoc(doc(db,"adminCheck","ping"));
+    if(!$("admLink")){
+    const a=document.createElement("button");
+     a.id="admLink";a.type="button";a.className="primary";
+     a.textContent="🛠️ ADMIN PANEL";a.style.marginBottom="10px";
+     a.onclick=()=>location.href="admin.html";
+     $("logoutBtn").before(a);
+    }
+  }catch(e){}
+  $("splash").classList.add("hidden");
+  $("app").style.display="block";$("nav").style.display="block";
+  show("home");
+});
+setTimeout(()=>$("splash").classList.add("hidden"),8000);
+</script>
+  <!-- ================= SHOPMART CHAT (start) ================= -->
+<style>
+.chatbtn{width:100%;height:46px;margin-top:10px;border:2px solid #168348;border-radius:10px;background:#effaf3;color:#168348;font-weight:bold}
+#chatScr{position:fixed;inset:0;z-index:80;background:#efeae2;display:flex;flex-direction:column;max-width:480px;margin:0 auto}
+.chead{display:flex;align-items:center;gap:10px;padding:10px 12px;background:linear-gradient(135deg,#ff9b20,#ef4b0a);color:#fff}
+.chead button{border:0;background:none;color:#fff;font-size:24px}
+.chead small{display:block;font-size:11px}
+#cMsgs{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:7px}
+.bub{max-width:80%;align-self:flex-start;background:#fff;border-radius:12px;padding:8px 10px;font-size:14px;overflow-wrap:anywhere;white-space:pre-wrap}
+.bub.me{align-self:flex-end;background:#d9fdd3}
+.bub time{display:block;text-align:right;font-size:10px;color:#888;margin-top:3px}
+.bub audio{width:220px;max-width:100%}
+.pbox{display:flex;gap:8px;align-items:center;white-space:normal;cursor:pointer}
+.pbox img,.pbox i{width:54px;height:54px;border-radius:8px;object-fit:cover;font-style:normal;font-size:30px;display:flex;align-items:center;justify-content:center;background:#fff3e6;flex-shrink:0}
+.pbox b{color:#f47716;display:block}
+.pbox small{display:block;color:#777;font-size:10px}
+#cPend{background:#fff;border-left:4px solid #f47716;padding:8px 10px}
+.cbar{display:flex;gap:8px;padding:8px;background:#f4f5f8;align-items:center}
+.cbar input{flex:1;min-width:0;height:44px;border:1px solid #ddd;border-radius:22px;padding:0 14px;outline:none}
+.cbar button{width:44px;height:44px;border:0;border-radius:50%;background:#f47716;color:#fff;font-size:18px;flex-shrink:0}
+#cRec{flex:1;color:#d63031;font-weight:bold}
+.chrow{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #eee;cursor:pointer}
+.chrow .avatar{width:46px;height:46px;font-size:20px;background:#fff3e6;flex-shrink:0}
+.chrow div.m{flex:1;min-width:0;font-size:12px;color:#777}
+.chrow b{display:block;font-size:14px;color:#222}
+.chrow .new{background:#168348;color:#fff;border-radius:10px;padding:2px 8px;font-size:11px}
+</style>
+  <script type="module">
+import { getApp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, collection, query, where, orderBy, limitToLast, onSnapshot, writeBatch }
+from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const okImg = s => /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(s || "") ? s : "";
+const okAudio = s => /^data:audio\/[a-z0-9.+-]+(;codecs=[a-z0-9.,]+)?;base64,[A-Za-z0-9+\/=]+$/i.test(s || "");
+const time = t => new Date(t).toLocaleString("en-US", {day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});
+
+let auth, db, me = null, myName = "", lastProduct = "";
+let chats = {}, open = null, stopMsgs = null, rec = null, recTimer = null;
+const products = {}, codes = {};
+
+/* wait until the main code starts Firebase */
+function start(){
+  try{ const app = getApp(); auth = getAuth(app); db = getFirestore(app); }
+  catch(e){ setTimeout(start, 200); return; }
+  let stops = [];
+  onAuthStateChanged(auth, async u => {
+    stops.forEach(f => f()); stops = []; chats = {}; me = u;
+    if(!u) return;
+    for(const field of ["buyerId","sellerId"]){
+      stops.push(onSnapshot(query(collection(db,"chats"), where(field,"==",u.uid)), snap => {
+        snap.forEach(d => chats[d.id] = {id:d.id, ...d.data()});
+        renderList(); markRead();
+      }, err => console.error(err)));
+    }
+    try{ const s = await getDoc(doc(db,"users",u.uid)); myName = (s.data()||{}).fullName || u.displayName || "Customer"; }
+    catch(e){ myName = u.displayName || "Customer"; }
+    /* publish the seller's Profile ID for customers */
+    try{
+      const s = await getDoc(doc(db,"sellerApplications",u.uid)), d = s.data() || {};
+      if(d.sellerCode) await setDoc(doc(db,"sellerCards",u.uid), {code:d.sellerCode});
+    }catch(e){ console.error(e); }
+  });
+}
+start();
+
+async function getProduct(id){
+  if(!(id in products)){
+    try{ const s = await getDoc(doc(db,"products",id)); products[id] = s.exists() ? s.data() : null; }
+    catch(e){ return null; }
+  }
+  return products[id];
+}
+async function sellerCode(uid){
+  if(!codes[uid]){
+    try{ const s = await getDoc(doc(db,"sellerCards",uid)); codes[uid] = s.exists() ? String(s.data().code) : ""; }
+    catch(e){ return ""; }
+  }
+  return codes[uid];
+}
+function priceOf(p){
+  const offer = p.offerPrice && p.offerEnd > Date.now();
+  return Number(offer ? p.offerPrice : p.price) || 0;
+}
+
+/* ---------- message button on product page ---------- */
+document.addEventListener("click", e => {
+  const c = e.target.closest(".pcard");
+  if(c) lastProduct = c.dataset.id;
+}, true);
+
+new MutationObserver(() => {
+  const buy = $("buyN");
+  if(!buy || $("chatSeller")) return;
+  const b = document.createElement("button");
+  b.id = "chatSeller"; b.type = "button"; b.className = "chatbtn";
+  b.textContent = "💬 MESSAGE / VOICE TO SELLER";
+  const id = lastProduct;
+  b.onclick = async () => {
+    const p = await getProduct(id);
+    if(!me || !p || !p.sellerId){ alert("Chat is not available for this product."); return; }
+    $("modal").classList.add("hidden");
+    openChat({
+      id: me.uid + "_" + p.sellerId, buyerId: me.uid, sellerId: p.sellerId,
+      sellerName: p.sellerName || "Seller", buyerName: myName
+    }, {id, title: p.title, price: priceOf(p)});
+  };
+  buy.parentElement.before(b);
+}).observe($("sheet"), {childList:true, subtree:true});
+    /* ---------- Messages tab list ---------- */
+const isBuyer = c => c.buyerId === me.uid;
+const unread = c => c.lastFrom !== me.uid && c.lastAt > ((isBuyer(c) ? c.readBuyer : c.readSeller) || 0);
+
+function renderList(){
+  const list = Object.values(chats).sort((a,b) => b.lastAt - a.lastAt);
+  const nav = document.querySelector('nav button[data-go="msg"]');
+  const n = list.filter(unread).length;
+  let badge = $("msgBadge");
+  if(!badge){ badge = document.createElement("span"); badge.id = "msgBadge"; badge.className = "badge"; nav.appendChild(badge); }
+  badge.textContent = n; badge.classList.toggle("hidden", !n);
+  if(!list.length) return;
+  $("v-msg").innerHTML = `<div class="card">` + list.map(c => {
+    const name = (isBuyer(c) ? c.sellerName : c.buyerName) || "User";
+    return `<div class="chrow" data-chat="${esc(c.id)}"><div class="avatar">${esc(name.charAt(0).toUpperCase())}</div>
+      <div class="m"><b>${esc(name)} ${isBuyer(c) ? "🏪" : "👤"}</b>${esc(String(c.lastText||"").slice(0,40))}<br>${time(c.lastAt)}</div>
+      ${unread(c) ? `<span class="new">New</span>` : ""}</div>`;
+  }).join("") + `</div>`;
+}
+$("v-msg").addEventListener("click", e => {
+  const r = e.target.closest(".chrow");
+  if(r) openChat(chats[r.dataset.chat]);
+});
+
+/* ---------- chat screen ---------- */
+function openChat(info, product){
+  closeChat();
+  open = {...info, pending: product || null};
+  const buyer = isBuyer(open);
+  const scr = document.createElement("div");
+  scr.id = "chatScr";
+  scr.innerHTML = `<div class="chead"><button type="button" id="cBack">←</button>
+      <div><b>${esc(buyer ? open.sellerName : open.buyerName)}</b><small id="cSub">${buyer ? "Seller" : "Customer"}</small></div></div>
+    <div id="cMsgs"></div>
+    <div id="cPend" class="hidden"></div>
+    <div class="cbar">
+      <button type="button" id="cCancel" class="hidden">✕</button>
+      <span id="cRec" class="hidden"></span>
+      <input id="cText" maxlength="1000" placeholder="Type a message...">
+      <button type="button" id="cMic">🎤</button>
+      <button type="button" id="cSend">➤</button>
+    </div>`;
+  document.body.appendChild(scr);
+  $("cBack").onclick = closeChat;
+  $("cSend").onclick = () => rec ? stopRec(true) : sendText();
+  $("cText").onkeydown = e => { if(e.key === "Enter") sendText(); };
+  $("cMic").onclick = startRec;
+  $("cCancel").onclick = () => stopRec(false);
+  if(buyer) sellerCode(open.sellerId).then(code => {
+    if(code && $("cSub") && open && open.sellerId === info.sellerId) $("cSub").textContent = "Seller ID: " + code;
+  });
+  if(product){
+    $("cPend").classList.remove("hidden");
+    $("cPend").innerHTML = `<small>This product will be sent with your first message or voice:</small><br><b>${esc(product.title)}</b><br>ID: ${esc(product.id)} • ৳${product.price.toLocaleString("en-US")}`;
+  }
+  stopMsgs = onSnapshot(query(collection(db,"chats",open.id,"messages"), orderBy("at"), limitToLast(100)), renderMsgs,
+    err => { console.error(err); alert("Could not load messages. Check your Firebase Rules."); });
+  markRead();
+}
+function closeChat(){
+  if(rec) stopRec(false);
+  if(stopMsgs){ stopMsgs(); stopMsgs = null; }
+  open = null;
+  if($("chatScr")) $("chatScr").remove();
+}
+document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", closeChat));
+document.addEventListener("click", e => { if(e.target.id === "buyN") closeChat(); });
+
+function markRead(){
+  if(!open) return;
+  const c = chats[open.id];
+  if(!c || !unread(c)) return;
+  const key = isBuyer(c) ? "readBuyer" : "readSeller";
+  c[key] = c.lastAt;
+  setDoc(doc(db,"chats",c.id), {[key]: c.lastAt}, {merge:true}).catch(console.error);
+  renderList();
+}
+
+function renderMsgs(snap){
+  const box = $("cMsgs"); if(!box) return;
+  box.innerHTML = "";
+  snap.forEach(d => {
+    const m = d.data(), el = document.createElement("div");
+    el.className = "bub" + (m.from === me.uid ? " me" : "");
+    const foot = `<time>${time(m.at)}</time>`;
+    if(m.type === "voice" && okAudio(m.audio)){
+      el.innerHTML = `<audio controls src="${m.audio}"></audio>${foot}`;
+    }else if(m.type === "product"){
+      const card = p => {
+        const img = okImg(p.img);
+        el.innerHTML = `<div class="pbox">${img ? `<img src="${img}">` : `<i>🛍️</i>`}<div>${esc(p.title)}<b>৳${priceOf(p).toLocaleString("en-US")}</b><small>ID: ${esc(m.productId)}</small></div></div>${foot}`;
+        el.firstElementChild.onclick = () => {
+          const t = document.createElement("span");
+          t.className = "pcard"; t.dataset.id = m.productId; t.style.display = "none";
+          document.body.appendChild(t); t.click(); t.remove();
+        };
+      };
+      el.innerHTML = `ID: ${esc(m.productId)}${foot}`;
+      getProduct(m.productId).then(p => { if(p){ card(p); box.scrollTop = box.scrollHeight; } });
+    }else{
+      el.innerHTML = esc(m.text) + foot;
+    }
+    box.appendChild(el);
+  });
+  box.scrollTop = box.scrollHeight;
+}
+    /* ---------- sending ---------- */
+async function send(chat, msg){
+  const at = Date.now(), batch = writeBatch(db), p = chat.pending;
+  const last = msg.type === "voice" ? "🎤 Voice message" : msg.text.slice(0,100);
+  const mine = chat.buyerId === me.uid ? "readBuyer" : "readSeller";
+  const data = {lastText:last, lastAt:at + 1, lastFrom:me.uid, [mine]:at + 1};
+  if(p) data.productId = p.id;
+  if(!chats[chat.id]) Object.assign(data, {
+    buyerId:chat.buyerId, sellerId:chat.sellerId,
+    buyerName:chat.buyerName, sellerName:chat.sellerName
+  });
+  batch.set(doc(db,"chats",chat.id), data, {merge:true});
+  const msgs = collection(db,"chats",chat.id,"messages");
+  if(p) batch.set(doc(msgs), {from:me.uid, type:"product", productId:p.id, at});
+  batch.set(doc(msgs), {...msg, from:me.uid, at:at + 1});
+  chat.pending = null;
+  if(open === chat) $("cPend").classList.add("hidden");
+  try{ await batch.commit(); return true; }
+  catch(err){
+    console.error(err);
+    chat.pending = p;
+    if(open === chat && p) $("cPend").classList.remove("hidden");
+    alert("Could not send. Check your internet or Firebase Rules.");
+    return false;
+  }
+}
+async function sendText(){
+  const input = $("cText"), text = input.value.trim();
+  if(!text || !open) return;
+  input.value = "";
+  if(!await send(open, {type:"text", text})) input.value = text;
+}
+
+/* ---------- voice (max 60 seconds) ---------- */
+function recUI(on){
+  if(!$("cText")) return;
+  $("cText").classList.toggle("hidden", on);
+  $("cMic").classList.toggle("hidden", on);
+  $("cRec").classList.toggle("hidden", !on);
+  $("cCancel").classList.toggle("hidden", !on);
+}
+async function startRec(){
+  if(rec) return;
+  const chat = open;
+  let stream;
+  try{ stream = await navigator.mediaDevices.getUserMedia({audio:true}); }
+  catch(e){ alert("Please allow microphone access."); return; }
+  if(open !== chat || rec){ stream.getTracks().forEach(t => t.stop()); return; }
+  const r = new MediaRecorder(stream, {audioBitsPerSecond:24000}), parts = [];
+  r.ondataavailable = e => parts.push(e.data);
+  r.onstop = () => {
+    stream.getTracks().forEach(t => t.stop());
+    if(!r.keep) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if(reader.result.length > 700000){ alert("Voice message is too long. Please record a shorter one."); return; }
+      send(chat, {type:"voice", audio:reader.result});
+    };
+    reader.readAsDataURL(new Blob(parts, {type:r.mimeType}));
+  };
+  rec = r; r.start(); recUI(true);
+  let sec = 0;
+  $("cRec").textContent = "🔴 Recording 0s (tap ➤ to send)";
+  recTimer = setInterval(() => {
+    sec++;
+    $("cRec").textContent = `🔴 Recording ${sec}s (tap ➤ to send)`;
+    if(sec >= 60) stopRec(true);
+  }, 1000);
+}
+function stopRec(keep){
+  if(!rec) return;
+  clearInterval(recTimer);
+  rec.keep = keep; rec.stop(); rec = null;
+  recUI(false);
+}
+    /* ---------- WhatsApp style voice and ticks ---------- */
+document.head.insertAdjacentHTML("beforeend", `<style>
+.meta{display:flex;justify-content:flex-end;align-items:center;gap:4px;margin-top:3px}
+.bub .meta time{margin:0}
+.tk{font-size:13px;font-weight:bold;color:#999;letter-spacing:-5px;padding-right:5px}
+.tk.seen{color:#0a9d4a}
+.vn{display:flex;align-items:center;gap:8px;width:235px;max-width:100%;white-space:normal}
+.vn .av{position:relative;width:42px;height:42px;border-radius:50%;background:#f47716;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px;flex-shrink:0}
+.vn .av i{position:absolute;right:-4px;bottom:-3px;font-style:normal;font-size:11px;background:#999;border-radius:50%;width:18px;height:18px;display:flex;align-items:center;justify-content:center}
+.vn .av i.heard{background:#0a9d4a}
+.vn button{border:0;background:none;font-size:22px;color:#555;width:26px;flex-shrink:0;padding:0}
+.vn .mid{flex:1;min-width:0}
+.vn .wave{display:flex;align-items:center;gap:2px;height:28px;cursor:pointer}
+.vn .wave b{flex:1;background:#b5bbb8;border-radius:2px}
+.vn .wave b.on{background:#0a9d4a}
+.vn small{font-size:10px;color:#777}
+</style>`);
+
+let playing = null;
+const sent = {};
+const mmss = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+
+/* delivered = the other app is open, read = the chat is open */
+markRead = function(){
+  for(const c of Object.values(chats)){
+    if(c.lastFrom === me.uid) continue;
+    const side = isBuyer(c) ? "Buyer" : "Seller", data = {};
+    const seeing = open && open.id === c.id && document.visibilityState === "visible";
+    for(const key of seeing ? ["dlv" + side, "read" + side] : ["dlv" + side]){
+      if(c.lastAt > (c[key] || 0) && sent[c.id + key] !== c.lastAt){
+        sent[c.id + key] = data[key] = c.lastAt;
+      }
+    }
+    if(!Object.keys(data).length) continue;
+    Object.assign(c, data);
+    setDoc(doc(db,"chats",c.id), data, {merge:true}).catch(console.error);
+    renderList();
+  }
+  updateTicks();
+};
+document.addEventListener("visibilitychange", () => { if(me) markRead(); });
+
+function updateTicks(){
+  if(!open) return;
+  const c = chats[open.id] || {}, other = isBuyer(open) ? "Seller" : "Buyer";
+  document.querySelectorAll("#cMsgs .tk").forEach(t => {
+    const at = Number(t.dataset.at), voice = t.dataset.voice === "1";
+    const seen = voice ? t.dataset.heard === "1" : at <= (c["read" + other] || 0);
+    const got = seen || at <= (c["dlv" + other] || 0) || at <= (c["read" + other] || 0);
+    t.textContent = got ? "✓✓" : "✓";
+    t.classList.toggle("seen", seen);
+  });
+}
+
+function voicePlayer(box, m, id){
+  const mine = m.from === me.uid;
+  const myName2 = isBuyer(open) ? open.buyerName : open.sellerName;
+  const otherName = isBuyer(open) ? open.sellerName : open.buyerName;
+  const letter = String((mine ? myName2 : otherName) || "U").charAt(0).toUpperCase();
+  box.innerHTML = `<div class="vn"><div class="av">${esc(letter)}<i class="${m.heard ? "heard" : ""}">🎤</i></div>
+    <button type="button">▶</button>
+    <div class="mid"><div class="wave">${"<b style='height:20%'></b>".repeat(32)}</div><small>0:00</small></div></div>`;
+  const btn = box.querySelector("button"), label = box.querySelector("small");
+  const wave = box.querySelector(".wave"), bars = [...wave.children];
+  const audio = new Audio(m.audio);
+  const chatId = open.id;
+  let length = 0;
+
+  bars.forEach((b, i) => b.style.height = 20 + (m.audio.charCodeAt(100 + i * 7) || 0) % 70 + "%");
+  (async () => {
+    try{
+      const bytes = Uint8Array.from(atob(m.audio.split(",")[1]), ch => ch.charCodeAt(0));
+      const ctx = new AudioContext(), buf = await ctx.decodeAudioData(bytes.buffer);
+      ctx.close();
+      const data = buf.getChannelData(0), step = Math.floor(data.length / 32);
+      const peaks = bars.map((_, i) => data.slice(i * step, (i + 1) * step).reduce((max, v) => Math.max(max, Math.abs(v)), 0));
+      const top = Math.max(...peaks) || 1;
+      bars.forEach((b, i) => b.style.height = 12 + peaks[i] / top * 88 + "%");
+      length = buf.duration; label.textContent = mmss(length);
+    }catch(e){ console.warn(e); }
+  })();
+
+  const paint = () => {
+    const done = length ? audio.currentTime / length : 0;
+    bars.forEach((b, i) => b.classList.toggle("on", i / 32 < done));
+  };
+  audio.ontimeupdate = () => {
+    if(!box.isConnected){ audio.pause(); return; }
+    label.textContent = mmss(audio.currentTime); paint();
+  };
+  audio.onpause = () => btn.textContent = "▶";
+  audio.onplay = () => btn.textContent = "❚❚";
+  audio.onended = () => { audio.currentTime = 0; label.textContent = mmss(length); paint(); };
+  btn.onclick = () => {
+    if(!audio.paused){ audio.pause(); return; }
+    if(playing) playing.pause();
+    playing = audio; audio.play();
+    if(!mine && !m.heard){
+      m.heard = true;
+      box.querySelector(".av i").classList.add("heard");
+      setDoc(doc(db,"chats",chatId,"messages",id), {heard:true}, {merge:true}).catch(console.error);
+    }
+  };
+  wave.onclick = e => {
+    if(!length) return;
+    const r = wave.getBoundingClientRect();
+    audio.currentTime = (e.clientX - r.left) / r.width * length; paint();
+  };
+  const watch = setInterval(() => {
+    if(!box.isConnected){ audio.pause(); clearInterval(watch); }
+  }, 500);
+}
+
+renderMsgs = function(snap){
+  const box = $("cMsgs"); if(!box || !open) return;
+  let added = false;
+  snap.forEach(d => {
+    const m = d.data(), mine = m.from === me.uid;
+    let el = [...box.children].find(x => x.dataset.id === d.id);
+    if(el){
+      const t = el.querySelector(".tk");
+      if(t && m.heard) t.dataset.heard = "1";
+      if(m.heard) el.querySelector(".av i")?.classList.add("heard");
+      return;
+    }
+    added = true;
+    el = document.createElement("div");
+    el.className = "bub" + (mine ? " me" : "");
+    el.dataset.id = d.id;
+    el.innerHTML = `<div></div><div class="meta"><time>${time(m.at)}</time>${mine ? `<span class="tk" data-at="${Number(m.at)}" data-voice="${m.type === "voice" ? 1 : 0}" data-heard="${m.heard ? 1 : 0}">✓</span>` : ""}</div>`;
+    const body = el.firstElementChild;
+    box.appendChild(el);
+    if(m.type === "voice" && okAudio(m.audio)){
+      voicePlayer(body, m, d.id);
+    }else if(m.type === "product"){
+      body.textContent = "ID: " + m.productId;
+      getProduct(m.productId).then(p => {
+        if(!p) return;
+        const img = okImg(p.img);
+        body.innerHTML = `<div class="pbox">${img ? `<img src="${img}">` : `<i>🛍️</i>`}<div>${esc(p.title)}<b>৳${priceOf(p).toLocaleString("en-US")}</b><small>ID: ${esc(m.productId)}</small></div></div>`;
+        body.firstElementChild.onclick = () => {
+          const t = document.createElement("span");
+          t.className = "pcard"; t.dataset.id = m.productId; t.style.display = "none";
+          document.body.appendChild(t); t.click(); t.remove();
+        };
+        box.scrollTop = box.scrollHeight;
+      });
+    }else{
+      body.textContent = m.text;
+    }
+  });
+  updateTicks();
+  if(added) box.scrollTop = box.scrollHeight;
+};
+    /* ---------- WhatsApp style mic button and recording panel ---------- */
+document.head.insertAdjacentHTML("beforeend", `<style>
+#recPanel{background:#fff;border-radius:20px 20px 0 0;box-shadow:0 -4px 16px #0000001a;padding:14px 16px}
+.rtop{display:flex;align-items:center;gap:14px}
+#rTime{font-size:18px;min-width:44px}
+#rWave{flex:1;display:flex;justify-content:flex-end;align-items:center;gap:2px;height:36px;overflow:hidden}
+#rWave b{width:3px;flex-shrink:0;background:#777;border-radius:2px}
+.rbot{display:flex;align-items:center;gap:12px;margin-top:12px}
+.rbot button{height:50px;border:0;border-radius:25px;font-size:20px}
+#rDel{width:50px;background:#ffeaea}
+#rPause{flex:1;background:#f0f1f4;font-size:15px;font-weight:bold}
+#rSend{width:50px;background:#21c063;color:#fff}
+</style>`);
+
+let starting = false;
+
+const oldOpenChat = openChat;
+openChat = function(info, product){
+  oldOpenChat(info, product);
+  const input = $("cText"), send = $("cSend"), mic = $("cMic");
+  const sync = () => {
+    const typing = input.value.trim() !== "";
+    send.classList.toggle("hidden", !typing);
+    mic.classList.toggle("hidden", typing);
+  };
+  const go = () => { sendText().finally(sync); sync(); };
+  input.oninput = sync;
+  input.onkeydown = e => { if(e.key === "Enter") go(); };
+  send.onpointerdown = e => e.preventDefault();
+  send.onclick = go;
+  mic.onclick = () => startRec();
+  sync();
+};
+
+startRec = async function(){
+  if(rec || starting || !open) return;
+  starting = true;
+  const chat = open;
+  let stream;
+  try{ stream = await navigator.mediaDevices.getUserMedia({audio:true}); }
+  catch(e){ starting = false; alert("Please allow microphone access."); return; }
+  starting = false;
+  if(open !== chat){ stream.getTracks().forEach(t => t.stop()); return; }
+
+  const r = new MediaRecorder(stream, {audioBitsPerSecond:24000}), parts = [];
+  const ctx = new AudioContext(), meter = ctx.createAnalyser();
+  meter.fftSize = 256;
+  ctx.createMediaStreamSource(stream).connect(meter);
+  const samples = new Uint8Array(meter.fftSize);
+
+  const panel = document.createElement("div");
+  panel.id = "recPanel";
+  panel.innerHTML = `<div class="rtop"><span id="rTime">0:00</span><div id="rWave"></div></div>
+    <div class="rbot"><button type="button" id="rDel">🗑️</button>
+    <button type="button" id="rPause">⏸ Pause</button>
+    <button type="button" id="rSend">➤</button></div>`;
+  document.querySelector("#chatScr .cbar").classList.add("hidden");
+  $("chatScr").appendChild(panel);
+  $("cMsgs").scrollTop = $("cMsgs").scrollHeight;
+
+  r.ondataavailable = e => parts.push(e.data);
+  r.onstop = () => {
+    stream.getTracks().forEach(t => t.stop());
+    ctx.close();
+    if(!r.keep) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if(reader.result.length > 700000){ alert("Voice message is too long. Please record a shorter one."); return; }
+      send(chat, {type:"voice", audio:reader.result});
+    };
+    reader.readAsDataURL(new Blob(parts, {type:r.mimeType}));
+  };
+  rec = r; r.start();
+
+  let ms = 0, last = Date.now();
+  recTimer = setInterval(() => {
+    const now = Date.now();
+    if(r.state === "recording"){
+      ms += now - last;
+      meter.getByteTimeDomainData(samples);
+      const loud = samples.reduce((max, v) => Math.max(max, Math.abs(v - 128)), 0);
+      const bar = document.createElement("b");
+      bar.style.height = Math.min(36, 3 + loud * 0.7) + "px";
+      $("rWave").appendChild(bar);
+      if($("rWave").children.length > 60) $("rWave").firstChild.remove();
+      $("rTime").textContent = mmss(ms / 1000);
+    }
+    last = now;
+    if(ms >= 60000) stopRec(true);
+  }, 100);
+
+  $("rDel").onclick = () => stopRec(false);
+  $("rSend").onclick = () => stopRec(true);
+  $("rPause").onclick = () => {
+    if(r.state === "recording"){ r.pause(); $("rPause").textContent = "🎤 Resume"; }
+    else{ r.resume(); $("rPause").textContent = "⏸ Pause"; }
+  };
+};
+
+stopRec = function(keep){
+  if(!rec) return;
+  clearInterval(recTimer);
+  rec.keep = keep; rec.stop(); rec = null;
+  if($("recPanel")) $("recPanel").remove();
+  document.querySelector("#chatScr .cbar")?.classList.remove("hidden");
+};
+/* ---------- WhatsApp style chat list ---------- */
+document.head.insertAdjacentHTML("beforeend", `<style>
+#v-msg{padding:0;background:#fff;min-height:calc(100vh - 62px)}
+#app:has(#v-msg:not(.hidden)) .footer{display:none}
+#wTitle{font-size:24px;font-weight:900;padding:16px 16px 10px}
+#wSearch{display:block;width:calc(100% - 24px);margin:0 12px 8px;height:44px;border:0;border-radius:22px;background:#f0f2f5;padding:0 18px;outline:none}
+.chrow.wrow{gap:14px;padding:10px 16px;border:0}
+.wrow:active{background:#f0f2f5}
+.wrow .wav{width:52px;height:52px;border-radius:50%;background:#f47716;color:#fff;display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:900;flex-shrink:0}
+.wrow .wm{flex:1;min-width:0}
+.wrow .w1,.wrow .w2{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.wrow .w1 b{font-size:16px;color:#111;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wrow .w1 small{font-size:11px;color:#777;flex-shrink:0}
+.wrow .w2{margin-top:5px}
+.wrow .w2 span{font-size:14px;color:#667;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wrow .w2 .tk{margin-right:3px}
+.wrow .cnt{width:12px;height:12px;border-radius:50%;background:#21c063;flex-shrink:0}
+.wrow.new .w1 small{color:#168348;font-weight:bold}
+.wrow.new .w2 span{color:#111;font-weight:bold}
+#wEmpty{text-align:center;color:#888;padding:50px 20px}
+</style>`);
+
+function listTime(t){
+  const d = new Date(t), now = new Date(), y = new Date();
+  y.setDate(y.getDate() - 1);
+  if(d.toDateString() === now.toDateString()) return d.toLocaleTimeString("en-US", {hour:"numeric",minute:"2-digit"});
+  if(d.toDateString() === y.toDateString()) return "Yesterday";
+  return d.toLocaleDateString("en-US", {month:"numeric",day:"numeric",year:"2-digit"});
+}
+
+function filterList(){
+  const q = $("wSearch").value.trim().toLowerCase();
+  document.querySelectorAll("#wList .wrow").forEach(r =>
+    r.classList.toggle("hidden", !r.textContent.toLowerCase().includes(q)));
+}
+
+renderList = function(){
+  const list = Object.values(chats).sort((a,b) => b.lastAt - a.lastAt);
+  const nav = document.querySelector('nav button[data-go="msg"]');
+  const n = list.filter(unread).length;
+  let badge = $("msgBadge");
+  if(!badge){ badge = document.createElement("span"); badge.id = "msgBadge"; badge.className = "badge"; nav.appendChild(badge); }
+  badge.textContent = n; badge.classList.toggle("hidden", !n);
+
+  if(!$("wList")){
+    $("v-msg").innerHTML = `<div id="wTitle">Messages</div><input id="wSearch" placeholder="🔍 Search"><div id="wList"></div>`;
+    $("wSearch").oninput = filterList;
+  }
+  $("wList").innerHTML = list.length ? list.map(c => {
+    const buyer = isBuyer(c), other = buyer ? "Seller" : "Buyer";
+    const name = (buyer ? c.sellerName : c.buyerName) || "User";
+    const voice = c.lastText === "🎤 Voice message";
+    let tick = "";
+    if(c.lastFrom === me.uid){
+      const read = c.lastAt <= (c["read" + other] || 0);
+      const got = read || c.lastAt <= (c["dlv" + other] || 0);
+      tick = `<i class="tk ${read && !voice ? "seen" : ""}" style="font-style:normal">${got ? "✓✓" : "✓"}</i> `;
+    }
+    return `<div class="chrow wrow ${unread(c) ? "new" : ""}" data-chat="${esc(c.id)}">
+      <div class="wav">${esc(name.charAt(0).toUpperCase())}</div>
+      <div class="wm">
+        <div class="w1"><b>${esc(name)}</b><small>${listTime(c.lastAt)}</small></div>
+        <div class="w2"><span>${tick}${esc(c.lastText || "")}</span>${unread(c) ? `<i class="cnt"></i>` : ""}</div>
+      </div></div>`;
+  }).join("") : `<div id="wEmpty">💬<br>No messages yet.</div>`;
+  filterList();
+};
+/* ---------- report and block menu ---------- */
+import { deleteDoc } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
+
+document.head.insertAdjacentHTML("beforeend", `<style>
+.chead #cMore{margin-left:auto;font-size:26px;padding:0 6px}
+#cMenu{position:absolute;top:56px;right:10px;z-index:5;background:#fff;border-radius:12px;box-shadow:0 6px 24px #0003;overflow:hidden;min-width:170px}
+#cMenu button{display:block;width:100%;border:0;background:#fff;text-align:left;padding:14px 18px;font-size:15px}
+#rBox{position:absolute;inset:0;z-index:6;background:#0008;display:flex;align-items:center;justify-content:center;padding:20px}
+#rBox>div{background:#fff;border-radius:16px;padding:16px;width:100%}
+#rBox textarea{width:100%;height:110px;margin:10px 0;border:1px solid #ddd;border-radius:10px;padding:10px;outline:none;resize:none}
+#rBox .btns{display:flex;gap:10px}
+#rBox button{flex:1;height:44px;border:0;border-radius:10px;font-weight:bold;background:#f0f1f4}
+#rBox #rOk{background:#d63031;color:#fff}
+#blockBar{background:#fff;text-align:center;padding:16px;color:#d63031;font-size:14px}
+</style>`);
+
+let blockStops = [];
+
+const chatBeforeMenu = openChat;
+openChat = function(info, product){
+  blockStops.forEach(f => f()); blockStops = [];
+  chatBeforeMenu(info, product);
+
+  const chatId = info.id;
+  const buyer = info.buyerId === me.uid;
+  const otherId = buyer ? info.sellerId : info.buyerId;
+  const otherName = (buyer ? info.sellerName : info.buyerName) || "User";
+  const ownName = (buyer ? info.buyerName : info.sellerName) || "User";
+  const myBlock = doc(db,"blocks",me.uid + "_" + otherId);
+  const theirBlock = doc(db,"blocks",otherId + "_" + me.uid);
+  const scr = $("chatScr");
+  let iBlocked = false, theyBlocked = false;
+
+  const more = document.createElement("button");
+  more.type = "button"; more.id = "cMore"; more.textContent = "⋮";
+  scr.querySelector(".chead").appendChild(more);
+
+  const apply = () => {
+    if(!open || open.id !== chatId || !$("chatScr")) return;
+    const blocked = iBlocked || theyBlocked;
+    if(blocked) stopRec(false);
+    scr.querySelector(".cbar").classList.toggle("hidden", blocked);
+    if($("blockBar")) $("blockBar").remove();
+    if(!blocked) return;
+    const bar = document.createElement("div");
+    bar.id = "blockBar";
+    bar.textContent = iBlocked ? "You blocked this user. Open ⋮ to unblock." : "You can't send messages to this chat.";
+    scr.appendChild(bar);
+  };
+  blockStops.push(onSnapshot(myBlock, s => { iBlocked = s.exists(); apply(); }, console.error));
+  blockStops.push(onSnapshot(theirBlock, s => { theyBlocked = s.exists(); apply(); }, console.error));
+
+  const closeMenu = () => { if($("cMenu")) $("cMenu").remove(); };
+  $("cMsgs").addEventListener("click", closeMenu);
+
+  more.onclick = () => {
+    if($("cMenu")){ closeMenu(); return; }
+    const menu = document.createElement("div");
+    menu.id = "cMenu";
+    menu.innerHTML = `<button type="button" id="mReport">🚩 Report</button>
+      <button type="button" id="mBlock">🚫 ${iBlocked ? "Unblock" : "Block"}</button>`;
+    scr.appendChild(menu);
+
+    $("mReport").onclick = () => {
+      closeMenu();
+      const box = document.createElement("div");
+      box.id = "rBox";
+      box.innerHTML = `<div><b>Report ${esc(otherName)}</b>
+        <textarea id="rText" maxlength="1000" placeholder="Why are you reporting?"></textarea>
+        <div class="btns"><button type="button" id="rNo">Cancel</button><button type="button" id="rOk">Report</button></div></div>`;
+      scr.appendChild(box);
+      $("rNo").onclick = () => box.remove();
+      $("rOk").onclick = async () => {
+        const reason = $("rText").value.trim();
+        if(reason.length < 3){ alert("Please write the reason."); return; }
+        $("rOk").disabled = true;
+        try{
+          await setDoc(doc(collection(db,"reports")), {
+            reporter:me.uid, reporterName:ownName, against:otherId, againstName:otherName,
+            chatId, reason, status:"new", at:Date.now()
+          });
+          box.remove(); alert("Report sent to admin.");
+        }catch(e){ console.error(e); $("rOk").disabled = false; alert("Could not send report."); }
+      };
+    };
+
+    $("mBlock").onclick = async () => {
+      closeMenu();
+      try{
+        if(iBlocked){ await deleteDoc(myBlock); return; }
+        if(!confirm("Block " + otherName + "?")) return;
+        await setDoc(myBlock, {
+          blocker:me.uid, blockerName:ownName, blocked:otherId, blockedName:otherName,
+          chatId, at:Date.now()
+        });
+      }catch(e){ console.error(e); alert("Could not update block."); }
+    };
+  };
+};
+    
+ </script>
+<!-- ================= SHOPMART CHAT (end) ================= -->
+</body>
+</html>
