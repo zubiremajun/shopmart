@@ -1908,7 +1908,147 @@ openChat = function(info, product){
     };
   };
 };
-    
+
+    /* ---------- phone notifications ---------- */
+import { getMessaging, getToken } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-messaging.js";
+
+const VAPID_KEY = "BGNrilyVQCfo4Xhx2jPhMUE8-2graABMnhHc41S7gx-5Hj06E0aX2biOsfiFwpa86ja1ydz8Oyy0J9bEuBeYG5M";
+const SENDER_URL = "https://script.google.com/macros/s/AKfycbw2QnTLMMNNTksTc8H-fgqyHHAwpC8BV99uZPAuVW6wdVBlmHkfRjvAFZQxAofWnGxu/exec";
+
+document.head.insertAdjacentHTML("beforeend", `<style>
+#nBar{position:fixed;left:12px;right:12px;bottom:74px;z-index:45;max-width:456px;margin:0 auto;display:flex;gap:8px}
+#nBar button{border:0;border-radius:14px;height:48px;background:#21c063;color:#fff;font-weight:bold;box-shadow:0 6px 18px #0003}
+#nOn{flex:1}
+#nBar #nNo{width:48px;background:#555}
+</style>`);
+
+const canNotify = "Notification" in window && "serviceWorker" in navigator && "PushManager" in window;
+let tokenFor = null;
+
+async function saveToken(){
+  if(!me || Notification.permission !== "granted") return;
+  const uid = me.uid;
+  try{
+    const reg = await navigator.serviceWorker.register("firebase-messaging-sw.js");
+    await navigator.serviceWorker.ready;
+    const token = await getToken(getMessaging(getApp()), {vapidKey:VAPID_KEY, serviceWorkerRegistration:reg});
+    if(token){ await setDoc(doc(db,"fcmTokens",uid), {token, at:Date.now()}); tokenFor = uid; }
+  }catch(e){ console.error("Notification setup failed", e); }
+}
+
+function showAskBar(){
+  if($("nBar") || !me || Notification.permission !== "default") return;
+  const bar = document.createElement("div");
+  bar.id = "nBar";
+  bar.innerHTML = `<button type="button" id="nOn">🔔 Turn on notifications</button><button type="button" id="nNo">✕</button>`;
+  document.body.appendChild(bar);
+  let asked = false;
+  $("nNo").onclick = () => bar.classList.add("hidden");
+  $("nOn").onclick = async () => {
+    if(asked) return;
+    asked = true;
+    await Notification.requestPermission();
+    bar.remove();
+    saveToken();
+  };
+}
+
+function openFromNotice(chatId){
+  let tries = 0;
+  const wait = setInterval(() => {
+    if(me && chats[chatId]){ clearInterval(wait); openChat(chats[chatId]); }
+    else if(++tries > 50) clearInterval(wait);
+  }, 300);
+}
+
+if(canNotify){
+  setInterval(() => {
+    if(!me) return;
+    showAskBar();
+    if(tokenFor !== me.uid && Notification.permission === "granted"){ tokenFor = me.uid; saveToken(); }
+  }, 2000);
+  navigator.serviceWorker.addEventListener("message", e => { if(e.data && e.data.chatId) openFromNotice(e.data.chatId); });
+  const wanted = new URLSearchParams(location.search).get("chat");
+  if(wanted) openFromNotice(wanted);
+}
+
+/* stop notifications on this phone after log out */
+document.addEventListener("click", e => {
+  if(me && e.target.closest("#logoutBtn")) deleteDoc(doc(db,"fcmTokens",me.uid)).catch(console.error);
+}, true);
+
+const sendBeforeNotify = send;
+send = async function(chat, msg){
+  const ok = await sendBeforeNotify(chat, msg);
+  if(ok){
+    try{
+      const idToken = await auth.currentUser.getIdToken();
+      fetch(SENDER_URL, {method:"POST", mode:"no-cors", body:JSON.stringify({idToken, chatId:chat.id})}).catch(console.error);
+    }catch(e){ console.error(e); }
+  }
+  return ok;
+};
+    /* ---------- online tick beside the name ---------- */
+document.head.insertAdjacentHTML("beforeend", `<style>
+.onl{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin-left:6px;border-radius:50%;background:#21c063;color:#fff;font-size:11px;font-weight:900;font-style:normal;vertical-align:middle;border:1px solid #fff}
+</style>`);
+
+const lastSeen = {}, watching = {};
+let lastBeat = 0;
+
+/* tell others that this app is open */
+function beat(at){
+  if(!me) return;
+  lastBeat = at ? Date.now() : 0;
+  setDoc(doc(db,"presence",me.uid), {at}).catch(console.error);
+}
+setInterval(() => {
+  if(document.visibilityState === "visible" && Date.now() - lastBeat >= 60000) beat(Date.now());
+  paintOnline();
+}, 3000);
+document.addEventListener("visibilitychange", () => beat(document.visibilityState === "visible" ? Date.now() : 0));
+window.addEventListener("pagehide", () => beat(0));
+
+const otherOf = c => c.buyerId === me.uid ? c.sellerId : c.buyerId;
+
+function watch(uid){
+  if(watching[uid]) return;
+  watching[uid] = onSnapshot(doc(db,"presence",uid), s => {
+    lastSeen[uid] = s.exists() ? s.data().at : 0;
+    paintOnline();
+  }, err => { console.error(err); delete watching[uid]; });
+}
+
+function mark(nameEl, on){
+  if(!nameEl) return;
+  const tick = nameEl.querySelector(".onl");
+  if(on && !tick) nameEl.insertAdjacentHTML("beforeend", `<i class="onl">✓</i>`);
+  if(!on && tick) tick.remove();
+}
+
+function paintOnline(){
+  if(!me) return;
+  const online = uid => Date.now() - (lastSeen[uid] || 0) < 130000;
+  document.querySelectorAll("#wList .wrow").forEach(r => {
+    const c = chats[r.dataset.chat];
+    if(c) mark(r.querySelector(".w1 b"), online(otherOf(c)));
+  });
+  if(open) mark(document.querySelector("#chatScr .chead b"), online(otherOf(open)) && !$("blockBar"));
+}
+
+const listBeforeOnline = renderList;
+renderList = function(){
+  listBeforeOnline();
+  Object.values(chats).forEach(c => watch(otherOf(c)));
+  paintOnline();
+};
+
+const chatBeforeOnline = openChat;
+openChat = function(info, product){
+  chatBeforeOnline(info, product);
+  watch(otherOf(info));
+  paintOnline();
+};
  </script>
 <!-- ================= SHOPMART CHAT (end) ================= -->
 </body>
