@@ -6,8 +6,7 @@ self.addEventListener("push", e => {
   let d = {};
   try{ d = e.data.json().data || {}; }catch(err){}
   e.waitUntil((async () => {
-    const list = await self.clients.matchAll({type:"window", includeUncontrolled:true});
-    if(list.some(c => c.focused)) return;   // app is already on screen
+    
     await self.registration.showNotification(d.title || "ShopMart", {
       body: d.body || "New message",
       tag: d.chatId || "chat",
