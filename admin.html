@@ -691,6 +691,189 @@ onAuthStateChanged(auth,async u=>{
   await loadAll();
   $("splash").classList.add("hidden");$("app").classList.remove("hidden");
 });
+  /* ---------- chats between customers and sellers ---------- */
+const OLD_AFTER = 12 * 60 * 60 * 1000;
+let chatList = [], chatOnlyOld = false, chatBusy = false;
+const isOld = c => Date.now() - (c.lastAt || 0) > OLD_AFTER;
+const okChatAudio = s => /^data:audio\/[a-z0-9.+-]+(;codecs=[a-z0-9.,]+)?;base64,[A-Za-z0-9+\/=]+$/i.test(s || "");
+const chatTime = t => t ? new Date(t).toLocaleString() : "";
+
+document.head.insertAdjacentHTML("beforeend", `<style>
+.chItem{cursor:pointer;border:2px solid transparent}
+.chItem.old{background:#ffe1e1;border-color:#ff1f1f}
+.chTag{color:#fff;background:#ff1f1f;border-radius:8px;padding:2px 7px;font-size:10px;font-weight:bold}
+.chTools{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.chTools button{border:0;border-radius:20px;padding:9px 14px;font-weight:bold;font-size:12px;background:#e6e6ea;color:#555}
+.chTools button.on{background:#f47716;color:#fff}
+.chTools #chOldBtn.on{background:#ff1f1f}
+.chTools #chDelAll{background:#ff1f1f;color:#fff}
+#chView{position:fixed;inset:0;z-index:250;background:#efeae2;display:flex;flex-direction:column}
+#chHead{background:#222;color:#fff;padding:10px;display:flex;gap:10px;align-items:center;font-size:12px}
+#chHead button{border:0;border-radius:8px;padding:8px 12px;font-weight:bold;color:#fff;background:#555}
+#chHead div{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.5}
+#chMsgs{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:6px}
+.chB{max-width:85%;background:#fff;border-radius:12px;padding:8px 10px;font-size:13px;align-self:flex-start;white-space:pre-wrap;overflow-wrap:anywhere}
+.chB.sel{align-self:flex-end;background:#d9fdd3}
+.chB b{display:block;font-size:11px;color:#f47716}
+.chB time{display:block;font-size:10px;color:#888;text-align:right}
+.chB audio{width:240px;max-width:100%}
+</style>`);
+
+$("tabs").insertAdjacentHTML("beforeend", `<button data-t="chat" type="button">💬 Chats <span id="chBadge"></span></button>`);
+$("t-usr").insertAdjacentHTML("afterend", `<div id="t-chat" class="box hidden">
+  <input class="search" id="chQ" placeholder="🔍 Name, phone, email, Seller ID, product ID...">
+  <div class="chTools">
+    <button type="button" id="chAllBtn" class="on">All chats</button>
+    <button type="button" id="chOldBtn">🔴 Older than 12h</button>
+    <button type="button" id="chReload">⟳ Refresh</button>
+    <button type="button" id="chDelAll" class="hidden">🗑 Delete all</button>
+  </div>
+  <div id="chList"></div>
+</div>`);
+
+$("tabs").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if(!b) return;
+  const mine = b.dataset.t === "chat";
+  $("t-chat").classList.toggle("hidden", !mine);
+  if(!mine) return;
+  document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("on", x === b));
+  ["over","prod","ord","usr","sel","rev","act"].forEach(t => $("t-"+t).classList.add("hidden"));
+  loadChats();
+});
+
+function chatInfo(c){
+  const u = users.find(x => x.id === c.buyerId) || {};
+  const a = apps.find(x => x.id === c.sellerId) || {};
+  const p = products.find(x => x.id === c.productId) || {};
+  return {
+    buyer: c.buyerName || u.fullName || "Customer",
+    seller: a.shopName || c.sellerName || "Seller",
+    words: [c.buyerName, u.fullName, u.email, u.phone, c.sellerName, a.shopName, a.name, a.email,
+      a.phone, a.sellerCode, c.productId, p.productId, p.title, c.lastText].filter(Boolean).join(" ").toLowerCase()
+  };
+}
+function shownChats(){
+  const q = $("chQ").value.trim().toLowerCase();
+  return chatList.filter(c => (!chatOnlyOld || isOld(c)) && (!q || chatInfo(c).words.includes(q)));
+}
+function renderChats(){
+  const old = chatList.filter(isOld).length, list = shownChats();
+  $("chBadge").textContent = old ? "(" + old + " old)" : "";
+  $("chOldBtn").textContent = "🔴 Older than 12h (" + old + ")";
+  $("chAllBtn").textContent = "All chats (" + chatList.length + ")";
+  $("chAllBtn").classList.toggle("on", !chatOnlyOld);
+  $("chOldBtn").classList.toggle("on", chatOnlyOld);
+  $("chDelAll").classList.toggle("hidden", !chatOnlyOld || !list.length);
+  $("chDelAll").textContent = "🗑 Delete all (" + list.length + ")";
+  $("chList").innerHTML = list.length ? list.map(c => {
+    const i = chatInfo(c);
+    return `<div class="item chItem ${isOld(c) ? "old" : ""}" data-ch="${esc(c.id)}">
+      <div class="thumb">💬</div>
+      <div class="info"><div class="t">👤 ${esc(i.buyer)} ↔ 🏪 ${esc(i.seller)}</div>
+        <div class="s">${esc(c.lastText || "")}</div>
+        <div class="s">${esc(chatTime(c.lastAt))} ${isOld(c) ? `<span class="chTag">12h+</span>` : ""}</div></div>
+      <div class="acts"><button class="del" data-chd="${esc(c.id)}" type="button">Delete</button></div>
+    </div>`;
+  }).join("") : `<div class="empty">No chats.</div>`;
+}
+async function loadChats(){
+  $("chList").innerHTML = `<div class="empty">Loading...</div>`;
+  try{
+    const s = await getDocs(collection(db,"chats"));
+    chatList = []; s.forEach(d => chatList.push({id:d.id, ...d.data()}));
+    chatList.sort((a,b) => (b.lastAt || 0) - (a.lastAt || 0));
+    renderChats();
+  }catch(e){
+    console.error(e);
+    $("chList").innerHTML = `<div class="err">Could not load chats. Check Firestore rules.</div>`;
+  }
+}
+
+/* messages are deleted first, then the chat; a chat with a newer message is kept */
+async function wipeChat(c){
+  const ref = doc(db,"chats",c.id);
+  const now = await getDoc(ref);
+  if(now.exists() && now.data().lastAt !== c.lastAt) return false;
+  const ms = await getDocs(collection(db,"chats",c.id,"messages"));
+  const ids = []; ms.forEach(d => ids.push(d.id));
+  for(const id of ids) await deleteDoc(doc(db,"chats",c.id,"messages",id));
+  await deleteDoc(ref);
+  chatList = chatList.filter(x => x.id !== c.id);
+  return true;
+}
+async function deleteChats(list){
+  if(chatBusy) return;
+  chatBusy = true;
+  let done = 0, kept = 0, failed = 0;
+  for(const c of list){
+    toast("Deleting " + (done + kept + failed + 1) + " / " + list.length);
+    try{ (await wipeChat(c)) ? done++ : kept++; }
+    catch(e){ console.error(e); failed++; }
+  }
+  chatBusy = false;
+  await loadChats();
+  toast(done + " deleted" + (kept ? ", " + kept + " kept (new message)" : "") + (failed ? ", " + failed + " failed" : ""));
+}
+
+async function openChatView(c){
+  const i = chatInfo(c);
+  const v = document.createElement("div");
+  v.id = "chView";
+  v.innerHTML = `<div id="chHead"><button type="button" id="chBack">←</button>
+    <div>👤 <b>${esc(i.buyer)}</b> (left)<br>🏪 <b>${esc(i.seller)}</b> (right)</div>
+    <button type="button" id="chDelOne" style="background:#d63031">Delete</button></div>
+    <div id="chMsgs"><div class="empty">Loading...</div></div>`;
+  document.body.appendChild(v);
+  $("chBack").onclick = () => v.remove();
+  $("chDelOne").onclick = () => {
+    if(!confirm("Delete this whole chat permanently?")) return;
+    v.remove(); deleteChats([c]);
+  };
+  try{
+    const s = await getDocs(query(collection(db,"chats",c.id,"messages"), orderBy("at")));
+    const rows = [];
+    s.forEach(d => {
+      const m = d.data(), mine = m.from === c.sellerId;
+      let body = esc(m.text || "");
+      if(m.type === "voice") body = okChatAudio(m.audio) ? `<audio controls preload="none" src="${m.audio}"></audio>` : "Voice message";
+      if(m.type === "product"){
+        const p = products.find(x => x.id === m.productId);
+        body = `🛍️ ${esc(p ? p.title + " — " + taka(p.price) : "Product")}<br>ID: ${esc(m.productId)}`;
+      }
+      rows.push(`<div class="chB ${mine ? "sel" : ""}"><b>${esc(mine ? i.seller : i.buyer)}</b>${body}<time>${esc(chatTime(m.at))}</time></div>`);
+    });
+    const box = v.querySelector("#chMsgs");
+    box.innerHTML = rows.join("") || `<div class="empty">No messages.</div>`;
+    box.scrollTop = box.scrollHeight;
+  }catch(e){
+    console.error(e);
+    v.querySelector("#chMsgs").innerHTML = `<div class="err">Could not load messages.</div>`;
+  }
+}
+
+$("chQ").oninput = renderChats;
+$("chAllBtn").onclick = () => { chatOnlyOld = false; renderChats(); };
+$("chOldBtn").onclick = () => { chatOnlyOld = true; renderChats(); };
+$("chReload").onclick = loadChats;
+$("chDelAll").onclick = () => {
+  const list = shownChats().filter(isOld);
+  if(!list.length) return;
+  if(!confirm("Delete " + list.length + " chats with all text and voice messages?")) return;
+  if(!confirm("FINAL: this cannot be undone. Delete now?")) return;
+  deleteChats(list);
+};
+$("chList").addEventListener("click", e => {
+  const d = e.target.closest("[data-chd]");
+  if(d){
+    const c = chatList.find(x => x.id === d.dataset.chd);
+    if(c && confirm("Delete this whole chat permanently?")) deleteChats([c]);
+    return;
+  }
+  const r = e.target.closest("[data-ch]");
+  if(r) openChatView(chatList.find(x => x.id === r.dataset.ch));
+});
+setInterval(() => { if(chatList.length && !$("t-chat").classList.contains("hidden")) renderChats(); }, 60000);
 </script>
 </body>
 </html>
