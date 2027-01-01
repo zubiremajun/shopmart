@@ -919,6 +919,26 @@ openChatView = function(c){
   names[1].onclick = () => showWho(c, true);
   return done;
 };
+  /* ---------- find a seller by Profile ID ---------- */
+$("af").insertAdjacentHTML("beforebegin", `<input class="search" id="aq" type="search" placeholder="🔍 Paste Profile ID, name, email or phone...">`);
+const activeBeforeFind = renderActive;
+renderActive = function(){
+  activeBeforeFind();
+  const q = $("aq").value.trim().toLowerCase();
+  if(!q) return;
+  let found = 0;
+  $("aList").querySelectorAll(".ord").forEach(card => {
+    const ok = card.textContent.toLowerCase().includes(q);
+    card.classList.toggle("hidden", !ok);
+    if(ok) found++;
+  });
+  if(!found) $("aList").insertAdjacentHTML("beforeend", `<div class="empty">No seller found.</div>`);
+};
+$("af").onchange = renderActive;
+$("aq").oninput = () => {
+  if($("aq").value.trim()) $("af").value = "all";
+  renderActive();
+};
 </script>
 </body>
 </html>
