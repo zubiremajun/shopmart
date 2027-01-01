@@ -1243,6 +1243,7 @@ function start(){
     if(!u) return;
     for(const field of ["buyerId","sellerId"]){
       stops.push(onSnapshot(query(collection(db,"chats"), where(field,"==",u.uid)), snap => {
+      snap.docChanges().forEach(x => { if(x.type === "removed"){ delete chats[x.doc.id]; if(open && open.id === x.doc.id && !isBuyer(open)) closeChat(); } });
         snap.forEach(d => chats[d.id] = {id:d.id, ...d.data()});
         renderList(); markRead();
       }, err => console.error(err)));
