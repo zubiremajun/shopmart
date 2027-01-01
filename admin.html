@@ -874,6 +874,51 @@ $("chList").addEventListener("click", e => {
   if(r) openChatView(chatList.find(x => x.id === r.dataset.ch));
 });
 setInterval(() => { if(chatList.length && !$("t-chat").classList.contains("hidden")) renderChats(); }, 60000);
+/* ---------- tap a name in a chat to see the ID card ---------- */
+document.head.insertAdjacentHTML("beforeend", `<style>
+#chHead b{text-decoration:underline;cursor:pointer}
+#whoBox{position:fixed;inset:0;z-index:260;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px}
+.who{width:100%;max-width:380px;background:linear-gradient(135deg,#ff9b20,#ef4b0a);color:#fff;border-radius:20px;padding:20px;text-align:center;overflow-wrap:anywhere}
+.who .av{width:66px;height:66px;border-radius:50%;background:#fff;color:#f47716;font-size:30px;font-weight:bold;display:flex;align-items:center;justify-content:center;margin:0 auto 10px}
+.who h3{font-size:20px}
+.who p{font-size:13px;margin-top:5px}
+.who .pid{display:inline-block;background:#fff3;border-radius:18px;padding:8px 16px;font-weight:bold;letter-spacing:1px;margin-top:12px}
+.who button{border:0;border-radius:10px;padding:10px 16px;font-weight:bold;margin:14px 4px 0;background:#fff;color:#ef4b0a}
+</style>`);
+
+function showWho(c, isSeller){
+  const uid = isSeller ? c.sellerId : c.buyerId;
+  const u = users.find(x => x.id === uid) || {};
+  const a = apps.find(x => x.id === uid) || {};
+  const i = chatInfo(c);
+  const name = isSeller ? i.seller : i.buyer;
+  const email = u.email || a.email || "", phone = u.phone || a.phone || "";
+  const code = a.sellerCode ? String(a.sellerCode) : "";
+  const box = document.createElement("div");
+  box.id = "whoBox";
+  box.innerHTML = `<div class="who">
+    <div class="av">${esc(name.charAt(0).toUpperCase())}</div>
+    <h3>${esc(name)}</h3>
+    <p>${isSeller ? "🏪 Seller" : "👤 Customer"}</p>
+    ${email ? `<p>✉️ ${esc(email)}</p>` : ""}
+    ${phone ? `<p>📞 ${esc(phone)}</p>` : ""}
+    <div class="pid">${code ? "Profile ID: " + esc(code) : "No Profile ID"}</div><br>
+    ${code ? `<button type="button" id="whoCopy">Copy ID</button>` : ""}
+    <button type="button" id="whoClose">Close</button>
+  </div>`;
+  document.body.appendChild(box);
+  box.onclick = e => { if(e.target === box || e.target.id === "whoClose") box.remove(); };
+  if(code) $("whoCopy").onclick = () => navigator.clipboard.writeText(code).then(() => toast("ID copied ✓")).catch(() => toast("Could not copy"));
+}
+
+const viewBeforeWho = openChatView;
+openChatView = function(c){
+  const done = viewBeforeWho(c);
+  const names = document.querySelectorAll("#chHead b");
+  names[0].onclick = () => showWho(c, false);
+  names[1].onclick = () => showWho(c, true);
+  return done;
+};
 </script>
 </body>
 </html>
